@@ -8,6 +8,7 @@ use App\Models\Envoi;
 use App\Models\EnvoiLog;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
@@ -232,84 +233,99 @@ class AdminController extends Controller
     }
 
     // Statistiques avancées
-public function statistiques(Request $request)
-{
-    $user = Auth::user();
-    
-    if (!$user->isAdmin()) {
-        return redirect()->route('dashboard');
+    public function statistiques(Request $request)
+    {
+        $user = Auth::user();
+        
+        if (!$user->isAdmin()) {
+            return redirect()->route('dashboard');
+        }
+
+        // Période par défaut : 12 derniers mois
+        $moisDebut = $request->input('mois_debut', now()->subMonths(11)->format('Y-m'));
+        $moisFin = $request->input('mois_fin', now()->format('Y-m'));
+
+        // Statistiques globales
+        $statsGlobales = [
+            'total_envois' => Envoi::count(),
+            'total_clients' => User::where('role', 'CLIENT')->count(),
+            'revenu_total' => Envoi::sum('prix_total'),
+            'poids_total' => Envoi::sum('poids_kg'),
+            'panier_moyen' => Envoi::count() > 0 ? Envoi::sum('prix_total') / Envoi::count() : 0,
+        ];
+
+        // Détecter le type de base de données (MySQL ou PostgreSQL)
+        $driver = DB::connection()->getDriverName();
+
+        if ($driver === 'pgsql') {
+            // Syntaxe PostgreSQL
+            $selectRaw = 'EXTRACT(YEAR FROM created_at)::integer as annee, EXTRACT(MONTH FROM created_at)::integer as mois, SUM(prix_total) as revenu, COUNT(*) as nombre_envois';
+            $groupByRaw = 'EXTRACT(YEAR FROM created_at), EXTRACT(MONTH FROM created_at)';
+            $orderByRaw = 'EXTRACT(YEAR FROM created_at), EXTRACT(MONTH FROM created_at)';
+        } else {
+            // Syntaxe MySQL / MariaDB
+            $selectRaw = 'YEAR(created_at) as annee, MONTH(created_at) as mois, SUM(prix_total) as revenu, COUNT(*) as nombre_envois';
+            $groupByRaw = 'YEAR(created_at), MONTH(created_at)';
+            $orderByRaw = 'YEAR(created_at), MONTH(created_at)';
+        }
+
+        // Revenus par mois
+        $revenusParMois = Envoi::selectRaw($selectRaw)
+            ->whereBetween('created_at', [
+                \Carbon\Carbon::parse($moisDebut)->startOfMonth(),
+                \Carbon\Carbon::parse($moisFin)->endOfMonth()
+            ])
+            ->groupByRaw($groupByRaw)
+            ->orderByRaw($orderByRaw)
+            ->get();
+
+        // Préparer les données pour le graphique
+        $labels = [];
+        $dataRevenus = [];
+        $dataEnvois = [];
+        
+        foreach ($revenusParMois as $revenu) {
+            $labels[] = sprintf('%02d/%d', $revenu->mois, $revenu->annee);
+            $dataRevenus[] = round($revenu->revenu, 2);
+            $dataEnvois[] = $revenu->nombre_envois;
+        }
+
+        // Statistiques par statut
+        $statsParStatut = Envoi::selectRaw('statut, COUNT(*) as nombre, SUM(prix_total) as revenu')
+            ->groupBy('statut')
+            ->get();
+
+        // Statistiques par mode de livraison
+        $statsParMode = Envoi::selectRaw('mode_livraison, COUNT(*) as nombre, SUM(prix_total) as revenu')
+            ->groupBy('mode_livraison')
+            ->get();
+
+        // Top 5 clients
+        $topClients = User::where('role', 'CLIENT')
+            ->withCount('envois')
+            ->withSum('envois', 'prix_total')
+            ->orderBy('envois_sum_prix_total', 'desc')
+            ->take(5)
+            ->get();
+
+        // Statistiques par catégorie de produit
+        $statsParCategorie = DB::table('lignes_envoi')
+            ->selectRaw('categorie_produit, COUNT(*) as nombre, SUM(prix_total) as revenu')
+            ->groupBy('categorie_produit')
+            ->orderBy('revenu', 'desc')
+            ->get();
+
+        return view('admin.statistiques.index', compact(
+            'statsGlobales',
+            'labels',
+            'dataRevenus',
+            'dataEnvois',
+            'statsParStatut',
+            'statsParMode',
+            'topClients',
+            'statsParCategorie',
+            'moisDebut',
+            'moisFin'
+        ));
     }
-
-    // Période par défaut : 12 derniers mois
-    $moisDebut = $request->input('mois_debut', now()->subMonths(11)->format('Y-m'));
-    $moisFin = $request->input('mois_fin', now()->format('Y-m'));
-
-    // Statistiques globales
-    $statsGlobales = [
-        'total_envois' => Envoi::count(),
-        'total_clients' => User::where('role', 'CLIENT')->count(),
-        'revenu_total' => Envoi::sum('prix_total'),
-        'poids_total' => Envoi::sum('poids_kg'),
-        'panier_moyen' => Envoi::count() > 0 ? Envoi::sum('prix_total') / Envoi::count() : 0,
-    ];
-
-    // Revenus par mois - SYNTAXE POSTGRESQL
-    $revenusParMois = Envoi::selectRaw('EXTRACT(YEAR FROM created_at)::integer as annee, EXTRACT(MONTH FROM created_at)::integer as mois, SUM(prix_total) as revenu, COUNT(*) as nombre_envois')
-        ->whereBetween('created_at', [
-            \Carbon\Carbon::parse($moisDebut)->startOfMonth(),
-            \Carbon\Carbon::parse($moisFin)->endOfMonth()
-        ])
-        ->groupByRaw('EXTRACT(YEAR FROM created_at), EXTRACT(MONTH FROM created_at)')
-        ->orderByRaw('EXTRACT(YEAR FROM created_at), EXTRACT(MONTH FROM created_at)')
-        ->get();
-
-    // Préparer les données pour le graphique
-    $labels = [];
-    $dataRevenus = [];
-    $dataEnvois = [];
-    
-    foreach ($revenusParMois as $revenu) {
-        $labels[] = sprintf('%02d/%d', $revenu->mois, $revenu->annee);
-        $dataRevenus[] = round($revenu->revenu, 2);
-        $dataEnvois[] = $revenu->nombre_envois;
-    }
-
-    // Statistiques par statut
-    $statsParStatut = Envoi::selectRaw('statut, COUNT(*) as nombre, SUM(prix_total) as revenu')
-        ->groupBy('statut')
-        ->get();
-
-    // Statistiques par mode de livraison
-    $statsParMode = Envoi::selectRaw('mode_livraison, COUNT(*) as nombre, SUM(prix_total) as revenu')
-        ->groupBy('mode_livraison')
-        ->get();
-
-    // Top 5 clients
-    $topClients = User::where('role', 'CLIENT')
-        ->withCount('envois')
-        ->withSum('envois', 'prix_total')
-        ->orderBy('envois_sum_prix_total', 'desc')
-        ->take(5)
-        ->get();
-
-    // Statistiques par catégorie de produit
-    $statsParCategorie = \DB::table('lignes_envoi')
-        ->selectRaw('categorie_produit, COUNT(*) as nombre, SUM(prix_total) as revenu')
-        ->groupBy('categorie_produit')
-        ->orderBy('revenu', 'desc')
-        ->get();
-
-    return view('admin.statistiques.index', compact(
-        'statsGlobales',
-        'labels',
-        'dataRevenus',
-        'dataEnvois',
-        'statsParStatut',
-        'statsParMode',
-        'topClients',
-        'statsParCategorie',
-        'moisDebut',
-        'moisFin'
-    ));
-}
 }
