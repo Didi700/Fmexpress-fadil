@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Envoi;
 use App\Models\LigneEnvoi;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -24,6 +25,25 @@ class EnvoiService
             isset($donnees['valeur_declaree']) ? (float) $donnees['valeur_declaree'] : null,
         );
 
+        // Deux créations simultanées peuvent obtenir le même numéro : l'index unique
+        // refuse la seconde, qui est alors rejouée avec un nouveau numéro.
+        for ($essai = 1; ; $essai++) {
+            try {
+                return $this->enregistrer($user, $donnees, $tarification);
+            } catch (UniqueConstraintViolationException $e) {
+                if ($essai >= 3) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $donnees
+     * @param  array<string, mixed>  $tarification
+     */
+    private function enregistrer(User $user, array $donnees, array $tarification): Envoi
+    {
         return DB::transaction(function () use ($user, $donnees, $tarification) {
             $envoi = Envoi::create([
                 'user_id' => $user->id,

@@ -79,6 +79,10 @@ class Envoi extends Model
 
         $sequence = $last ? ((int) substr($last, -4)) + 1 : 1;
 
+        if ($sequence > 9999) {
+            throw new \RuntimeException('Limite de 9999 envois par mois atteinte pour le numéro de suivi.');
+        }
+
         return $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
     }
 

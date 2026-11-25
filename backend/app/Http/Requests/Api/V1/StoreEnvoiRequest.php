@@ -26,13 +26,13 @@ class StoreEnvoiRequest extends FormRequest
             'destinataire_adresse' => ['required', 'string', 'max:500'],
             'destinataire_ville' => ['required', 'string', 'max:255'],
             'description_contenu' => ['nullable', 'string', 'max:1000'],
-            'valeur_declaree' => ['nullable', 'numeric', 'min:0'],
+            'valeur_declaree' => [Rule::requiredIf(fn () => $this->boolean('assurance')), 'nullable', 'numeric', 'min:0', Rule::when($this->boolean('assurance'), ['gt:0'])],
             'mode_livraison' => ['required', 'string', Rule::in($modes)],
             'assurance' => ['sometimes', 'boolean'],
             'articles' => ['required', 'array', 'min:1'],
             'articles.*.categorie' => ['required', 'string', Rule::in($categories)],
-            'articles.*.quantite' => ['required', 'integer', 'min:1'],
-            'articles.*.poids' => ['required', 'numeric', 'min:0.01'],
+            'articles.*.quantite' => ['required', 'integer', 'min:1', 'max:1000'],
+            'articles.*.poids' => ['required', 'numeric', 'min:0.01', 'max:1000'],
             'articles.*.description' => ['nullable', 'string', 'max:255'],
         ];
     }
@@ -44,6 +44,8 @@ class StoreEnvoiRequest extends FormRequest
             'articles.min' => 'Veuillez ajouter au moins un article.',
             'articles.*.categorie.in' => 'Catégorie d\'article inconnue.',
             'mode_livraison.in' => 'Le mode de livraison doit être EXPRESS ou URGENTE.',
+            'valeur_declaree.required' => "La valeur déclarée est obligatoire pour souscrire l'assurance.",
+            'valeur_declaree.gt' => "La valeur déclarée doit être supérieure à 0 pour souscrire l'assurance.",
             'assurance.boolean' => 'Le champ assurance est invalide.',
         ];
     }

@@ -84,6 +84,10 @@ class PricingService
         }
 
         $prixBase = round($prixArticles * (float) $mode['multiplicateur'], 2);
+        if ($assurance && ($valeurDeclaree === null || $valeurDeclaree <= 0)) {
+            throw new InvalidArgumentException("Une valeur déclarée supérieure à 0 est obligatoire pour l'assurance.");
+        }
+
         $valeur = $valeurDeclaree ?? 0;
         $prixAssurance = $assurance ? round($valeur * (float) config('fmexpress.assurance_taux'), 2) : 0.0;
 
