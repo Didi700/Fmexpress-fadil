@@ -1,0 +1,67 @@
+# FM EXPRESS — Contexte projet
+
+## Objectif
+Plateforme d'envoi de colis France ⟷ Bénin (Fadil + son frère Mazid).
+Identité : "The Bridge of Nations", sous-titre "FRANCE ⟷ BÉNIN", couleurs des drapeaux
+France (bleu/blanc/rouge) et Bénin (vert/jaune/rouge), dégradé bleu → vert.
+
+## Langue et façon de travailler
+- Tout est en FRANÇAIS : interface, commentaires, documentation, messages d'erreur.
+- Travail PHASE PAR PHASE : à la fin de chaque phase, résume, liste les fichiers modifiés,
+  explique comment tester, puis ATTENDS MA VALIDATION.
+- Réponses concises, étapes claires. Pas de gros blocs de code d'un coup.
+- Reste dans mes compétences : Laravel, MySQL, React, JavaScript. Pas de techno exotique.
+- GIT : n'exécute aucune commande git. Je gère les commits moi-même.
+- Ne lance pas de migration sans me donner la commande d'abord.
+
+## Architecture
+- MONOREPO. Laravel 12 (PHP 8.4) est dans `backend/` (artisan, composer.json, .env, phpunit.xml,
+  dockerfile y sont). La racine ne contient plus de code Laravel : seulement `.git`, `CLAUDE.md`,
+  `backend/`, `shared/types/` (vide, types TS partagés à venir), `tests-placeholder/` (vide),
+  ainsi que `.env`/`.env.example`/`.gitignore` hérités (copies de ceux de `backend/`, à nettoyer).
+  Toutes les commandes (artisan, composer, phpunit) se lancent depuis `backend/`.
+- État de `backend/` : squelette API déjà présent mais NON branché (non vérifié, jamais exécuté,
+  pas de `vendor/`) : `app/Http/Controllers/Api/V1/*`, FormRequests, Resources, `EnvoiPolicy`,
+  `Services/{Pricing,Tracking,Envoi}Service`, `Support/ApiResponse`, `config/fmexpress.php`.
+  Manquent : `routes/api.php`, laravel/sanctum dans composer.json, enregistrement de l'API dans
+  `bootstrap/app.php` (qui référence encore `AdminMiddleware` supprimé), table `personal_access_tokens`,
+  tests API (les tests actuels sont ceux de Breeze, obsolètes).
+- Ancien monolithe Blade : supprimé du working tree (git le voit comme « D »), historique git conservé.
+- Cible : API `/api/v1` (Sanctum, tokens) + `/mobile` (React Native Expo, TypeScript)
+  + `/web` (React + Vite + Tailwind + Recharts). Priorité : le MOBILE d'abord.
+- Réponses API JSON uniformes : { success, data, message, errors }.
+- Logique métier dans des Services (PricingService, TrackingService), pas dans les contrôleurs.
+- FormRequests, Policies, API Resources.
+- Doit fonctionner en MySQL ET PostgreSQL (détecter le driver pour YEAR()/EXTRACT).
+
+## Données
+Tables : users (prenom, nom, email, telephone, role), envois, lignes_envoi, envoi_logs.
+Table logs_actions_admin = à supprimer (nouvelle migration). Logs unifiés sur envoi_logs.
+Rôles : CLIENT, ADMIN, SUPER_ADMIN (seul SUPER_ADMIN gère les admins).
+
+## Règles métier
+- statut : EN_ATTENTE_CONFIRMATION, CONFIRMEE, RECUPERE, EN_PREPARATION, EN_TRANSIT,
+  ARRIVE_BENIN, EN_LIVRAISON, LIVRE, ANNULEE
+- statut_paiement : EN_ATTENTE, PAYE, REMBOURSE (modifié par l'admin uniquement)
+- mode_livraison : EXPRESS (x1, 7-10 j), URGENTE (x1,5, 3-5 j)
+- assurance : 2 % de la valeur déclarée
+- numéro de suivi : FM + AAAA + MM + 4 chiffres (12 caractères), unique, sans race condition
+- tarifs (à mettre dans config/fmexpress.php) :
+  forfait/unité : TELEPHONE 60, MONTRE 40, ECOUTEURS 45, APPAREIL_PHOTO 100
+  au kg : ORDINATEUR_PORTABLE 35, ORDINATEUR_BUREAU 40, CONSOLE_JEU 40, STANDARD 15, DOCUMENT 10
+
+## Décisions prises
+- Le prix est TOUJOURS recalculé côté serveur (jamais confiance aux prix du client).
+- Ne pas recalculer les prix des anciens envois.
+- Mot de passe : 8 caractères minimum pour les nouveaux comptes.
+- Photos/dimensions : colonnes gardées en nullable, hors API v1.
+- Suivi public : ne jamais exposer email client, identité admin, téléphone ni adresse complète
+  du destinataire. Rate limiting 20/min.
+- Seeder : mots de passe de test seulement si APP_ENV=local.
+- Ne pas passer le mot de passe déjà hashé au modèle (cast `hashed`).
+
+## Avancement
+- Phase 0 (audit) : faite et validée.
+- Phase 1 (API client, auth, suivi, PricingService) : à faire.
+- Phase 2 (API admin + journal d'activité de sécurité) : à faire.
+- Puis mobile Expo (client, puis admin), puis web React, puis finitions.
