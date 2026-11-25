@@ -1,0 +1,40 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\EnvoiController;
+use App\Http\Controllers\Api\V1\MetaController;
+use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\TrackingController;
+use Illuminate\Support\Facades\Route;
+
+// Préfixe /api ajouté par Laravel ; /v1 ajouté ici → /api/v1/...
+Route::prefix('v1')->group(function () {
+
+    // Public
+    Route::get('/meta/tarifs', [MetaController::class, 'tarifs']);
+    Route::get('/suivi/{numero}', [TrackingController::class, 'show'])->middleware('throttle:20,1');
+
+    // Authentification
+    Route::prefix('auth')->group(function () {
+        Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+        Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+
+        Route::middleware('auth:sanctum')->group(function () {
+            Route::post('/logout', [AuthController::class, 'logout']);
+            Route::get('/me', [AuthController::class, 'me']);
+        });
+    });
+
+    // Espace client
+    Route::middleware(['auth:sanctum', 'role:CLIENT'])->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index']);
+
+        Route::get('/envois', [EnvoiController::class, 'index']);
+        Route::post('/envois', [EnvoiController::class, 'store']);
+        Route::get('/envois/{envoi}', [EnvoiController::class, 'show']);
+
+        Route::put('/profil', [ProfileController::class, 'update']);
+        Route::put('/profil/password', [ProfileController::class, 'updatePassword']);
+    });
+});

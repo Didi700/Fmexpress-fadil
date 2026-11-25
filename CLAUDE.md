@@ -11,7 +11,8 @@ France (bleu/blanc/rouge) et Bénin (vert/jaune/rouge), dégradé bleu → vert.
   explique comment tester, puis ATTENDS MA VALIDATION.
 - Réponses concises, étapes claires. Pas de gros blocs de code d'un coup.
 - Reste dans mes compétences : Laravel, MySQL, React, JavaScript. Pas de techno exotique.
-- GIT : n'exécute aucune commande git. Je gère les commits moi-même.
+- GIT : seules les commandes en LECTURE SEULE sont autorisées (status, log, show, diff).
+  Toutes les autres sont interdites. Je gère les commits moi-même.
 - Ne lance pas de migration sans me donner la commande d'abord.
 
 ## Architecture
