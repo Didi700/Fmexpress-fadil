@@ -11,6 +11,7 @@ class TrackingController extends Controller
 {
     public function show(string $numero, TrackingService $tracking): JsonResponse
     {
+        // Format invalide et numéro inconnu donnent exactement la même réponse 404.
         $envoi = $tracking->trouverParNumero($numero);
 
         if (! $envoi) {

@@ -51,12 +51,43 @@ class TrackingService
         return $timeline;
     }
 
+    /**
+     * Validation souple à la lecture : FM + 8 à 12 chiffres (anciens numéros acceptés).
+     * Les nouveaux numéros, eux, font toujours 12 caractères (FM + AAAAMM + 4 chiffres).
+     */
+    public function formatValide(string $numero): bool
+    {
+        return (bool) preg_match('/^FM\d{8,12}$/', $this->normaliser($numero));
+    }
+
     public function trouverParNumero(string $numero): ?Envoi
     {
-        return Envoi::query()
-            ->with('lignes')
-            ->where('numero_suivi', strtoupper(trim($numero)))
-            ->first();
+        $numero = $this->normaliser($numero);
+
+        if (! $this->formatValide($numero)) {
+            return null;
+        }
+
+        return Envoi::query()->with('lignes')->where('numero_suivi', $numero)->first();
+    }
+
+    private function normaliser(string $numero): string
+    {
+        return strtoupper(trim($numero));
+    }
+
+    /**
+     * « Koffi Mensah » → « Koffi M. » ; un nom d'un seul mot est gardé tel quel.
+     */
+    public function nomAbrege(string $nomComplet): string
+    {
+        $mots = preg_split('/\s+/u', trim($nomComplet), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (count($mots) < 2) {
+            return $mots[0] ?? '';
+        }
+
+        return $mots[0].' '.mb_strtoupper(mb_substr(end($mots), 0, 1)).'.';
     }
 
     /**
@@ -77,10 +108,9 @@ class TrackingService
             'updated_at' => $envoi->updated_at?->toIso8601String(),
             'expediteur' => [
                 'ville' => $envoi->expediteur_ville,
-                'code_postal' => $envoi->expediteur_code_postal,
             ],
             'destinataire' => [
-                'nom' => $envoi->destinataire_nom,
+                'nom' => $this->nomAbrege($envoi->destinataire_nom),
                 'ville' => $envoi->destinataire_ville,
             ],
             'articles' => $envoi->lignes->map(fn ($ligne) => [
