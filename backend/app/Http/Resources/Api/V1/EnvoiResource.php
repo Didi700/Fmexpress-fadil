@@ -22,7 +22,6 @@ class EnvoiResource extends JsonResource
             'destinataire_telephone' => $this->destinataire_telephone,
             'destinataire_adresse' => $this->destinataire_adresse,
             'destinataire_ville' => $this->destinataire_ville,
-            'type_colis' => $this->type_colis,
             'poids_kg' => (float) $this->poids_kg,
             'description_contenu' => $this->description_contenu,
             'valeur_declaree' => $this->valeur_declaree !== null ? (float) $this->valeur_declaree : null,
@@ -37,7 +36,7 @@ class EnvoiResource extends JsonResource
             'statut_paiement_label' => $this->paiement_label,
             'lignes' => LigneEnvoiResource::collection($this->whenLoaded('lignes')),
             'timeline' => $this->when(
-                $request->routeIs('envois.show', 'dashboard'),
+                $request->routeIs('api.v1.envois.show'),
                 fn () => app(TrackingService::class)->timeline($this->resource)
             ),
             'created_at' => $this->created_at?->toIso8601String(),

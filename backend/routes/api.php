@@ -28,11 +28,12 @@ Route::prefix('v1')->group(function () {
 
     // Espace client
     Route::middleware(['auth:sanctum', 'role:CLIENT'])->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'index']);
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
 
         Route::get('/envois', [EnvoiController::class, 'index']);
         Route::post('/envois', [EnvoiController::class, 'store']);
-        Route::get('/envois/{envoi}', [EnvoiController::class, 'show']);
+        Route::post('/envois/simulation', [EnvoiController::class, 'simulation']);
+        Route::get('/envois/{id}', [EnvoiController::class, 'show'])->whereNumber('id')->name('api.v1.envois.show');
 
         Route::put('/profil', [ProfileController::class, 'update']);
         Route::put('/profil/password', [ProfileController::class, 'updatePassword']);

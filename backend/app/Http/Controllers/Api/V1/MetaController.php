@@ -16,6 +16,7 @@ class MetaController extends Controller
             'modes_livraison' => config('fmexpress.modes_livraison'),
             'categories' => config('fmexpress.categories'),
             'statuts' => config('fmexpress.statuts'),
+            'statuts_paiement' => config('fmexpress.statuts_paiement'),
         ], 'Tarifs et référentiels.');
     }
 }

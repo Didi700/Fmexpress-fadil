@@ -18,7 +18,8 @@ class DashboardController extends Controller
             'total_envois' => $user->envois()->count(),
             'en_cours' => $user->envois()->whereNotIn('statut', ['LIVRE', 'ANNULEE'])->count(),
             'livres' => $user->envois()->where('statut', 'LIVRE')->count(),
-            'total_depense' => (float) $user->envois()->sum('prix_total'),
+            // Les envois annulés ne comptent pas dans les dépenses.
+            'total_depense' => (float) $user->envois()->where('statut', '!=', 'ANNULEE')->sum('prix_total'),
         ];
 
         $envois = $user->envois()

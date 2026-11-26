@@ -3,51 +3,54 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\IndexEnvoiRequest;
+use App\Http\Requests\Api\V1\SimulationEnvoiRequest;
 use App\Http\Requests\Api\V1\StoreEnvoiRequest;
 use App\Http\Resources\Api\V1\EnvoiResource;
 use App\Models\Envoi;
 use App\Services\EnvoiService;
+use App\Services\PricingService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class EnvoiController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(IndexEnvoiRequest $request): JsonResponse
     {
-        $this->authorize('viewAny', Envoi::class);
-
         $user = $request->user();
         $perPage = (int) config('fmexpress.pagination', 10);
 
         $query = $user->envois()->with('lignes');
 
-        if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('numero_suivi', 'like', '%'.$search.'%')
-                    ->orWhere('expediteur_ville', 'like', '%'.$search.'%')
-                    ->orWhere('destinataire_ville', 'like', '%'.$search.'%')
-                    ->orWhere('destinataire_nom', 'like', '%'.$search.'%');
+        if ($search = $request->validated('search')) {
+            // Les caractères % _ saisis par l'utilisateur sont traités littéralement.
+            $motif = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($search)).'%';
+
+            $query->where(function ($q) use ($motif) {
+                foreach (['numero_suivi', 'expediteur_ville', 'destinataire_ville', 'destinataire_nom'] as $colonne) {
+                    $q->orWhereRaw("LOWER({$colonne}) LIKE ? ESCAPE '!'", [$motif]);
+                }
             });
         }
 
-        if ($statut = $request->input('statut')) {
+        if ($statut = $request->validated('statut')) {
             $query->where('statut', $statut);
         }
 
-        if ($mode = $request->input('mode_livraison')) {
+        if ($mode = $request->validated('mode_livraison')) {
             $query->where('mode_livraison', $mode);
         }
 
-        if ($request->filled('date_debut')) {
-            $query->whereDate('created_at', '>=', $request->input('date_debut'));
+        if ($debut = $request->validated('date_debut')) {
+            $query->whereDate('created_at', '>=', $debut);
         }
 
-        if ($request->filled('date_fin')) {
-            $query->whereDate('created_at', '<=', $request->input('date_fin'));
+        if ($fin = $request->validated('date_fin')) {
+            $query->whereDate('created_at', '<=', $fin);
         }
 
-        $envois = $query->orderByDesc('created_at')->paginate($perPage);
+        $envois = $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage);
 
         return ApiResponse::success([
             'items' => EnvoiResource::collection($envois->items()),
@@ -76,11 +79,33 @@ class EnvoiController extends Controller
         );
     }
 
-    public function show(Request $request, Envoi $envoi): JsonResponse
+    /**
+     * Devis sans création : le prix est calculé côté serveur.
+     */
+    public function simulation(SimulationEnvoiRequest $request, PricingService $pricing): JsonResponse
     {
-        $this->authorize('view', $envoi);
+        $donnees = $request->validated();
 
-        $envoi->load('lignes');
+        $tarif = $pricing->calculerEnvoi(
+            $donnees['articles'],
+            $donnees['mode_livraison'],
+            (bool) ($donnees['assurance'] ?? false),
+            isset($donnees['valeur_declaree']) ? (float) $donnees['valeur_declaree'] : null,
+        );
+
+        return ApiResponse::success([
+            ...$tarif,
+            'delai' => config('fmexpress.modes_livraison.'.$donnees['mode_livraison'].'.delai'),
+        ], 'Simulation du tarif.');
+    }
+
+    public function show(Request $request, int $id): JsonResponse
+    {
+        $this->authorize('viewAny', Envoi::class);
+
+        // Cherche uniquement parmi les envois du client : l'envoi d'un autre client
+        // donne un 404 (on ne révèle pas son existence).
+        $envoi = $request->user()->envois()->with('lignes')->findOrFail($id);
 
         return ApiResponse::success(new EnvoiResource($envoi), 'Détail de l\'envoi.');
     }

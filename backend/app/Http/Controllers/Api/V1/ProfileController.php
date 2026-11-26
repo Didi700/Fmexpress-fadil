@@ -34,6 +34,9 @@ class ProfileController extends Controller
 
         $user->update(['password' => $request->password]);
 
+        // Révoque les tokens des autres appareils ; l'appareil courant reste connecté.
+        $user->tokens()->where('id', '!=', $user->currentAccessToken()?->id)->delete();
+
         return ApiResponse::success(null, 'Votre mot de passe a été changé avec succès.');
     }
 }
