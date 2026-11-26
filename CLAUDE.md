@@ -62,7 +62,10 @@ Rôles : CLIENT, ADMIN, SUPER_ADMIN (seul SUPER_ADMIN gère les admins).
 - Ne pas passer le mot de passe déjà hashé au modèle (cast `hashed`).
 
 ## Avancement
+- Laravel est dans `backend/` (toutes les commandes artisan/composer/phpunit s'y lancent).
+- Le MOBILE (Expo) est prioritaire sur le web (React).
 - Phase 0 (audit) : faite et validée.
-- Phase 1 (API client, auth, suivi, PricingService) : à faire.
-- Phase 2 (API admin + journal d'activité de sécurité) : à faire.
+- Phase 1 (API client /api/v1, auth Sanctum, suivi public, PricingService, tests) : TERMINÉE et validée
+  (54 tests OK, testée sur la vraie base, dépendances Composer à jour, 0 avis de sécurité).
+- Phase 2 (API admin + journal d'activité de sécurité) : plan en cours de validation, rien de codé.
 - Puis mobile Expo (client, puis admin), puis web React, puis finitions.

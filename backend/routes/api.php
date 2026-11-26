@@ -26,6 +26,12 @@ Route::prefix('v1')->group(function () {
         });
     });
 
+    // Espace admin (ADMIN et SUPER_ADMIN). Les routes sont ajoutées aux sous-étapes 2.2 et suivantes ;
+    // la gestion des admins et le journal de sécurité seront dans un sous-groupe role:SUPER_ADMIN.
+    Route::prefix('admin')->middleware(['auth:sanctum', 'role:ADMIN|SUPER_ADMIN'])->group(function () {
+        //
+    });
+
     // Espace client
     Route::middleware(['auth:sanctum', 'role:CLIENT'])->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');

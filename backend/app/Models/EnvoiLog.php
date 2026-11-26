@@ -24,6 +24,7 @@ class EnvoiLog extends Model
 
     public function admin(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'admin_id');
+        // withTrashed : l'historique garde le nom d'un admin supprimé.
+        return $this->belongsTo(User::class, 'admin_id')->withTrashed();
     }
 }

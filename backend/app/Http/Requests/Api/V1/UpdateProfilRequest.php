@@ -21,7 +21,12 @@ class UpdateProfilRequest extends FormRequest
                 'required',
                 'email',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($this->user()->id),
+                Rule::unique('users', 'email')->withoutTrashed()->ignore($this->user()->id),
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (\App\Models\User::onlyTrashed()->where('email', $value)->exists()) {
+                        $fail('Cette adresse e-mail appartient à un compte supprimé et ne peut pas être réutilisée.');
+                    }
+                },
             ],
             'telephone' => ['nullable', 'string', 'max:20'],
         ];

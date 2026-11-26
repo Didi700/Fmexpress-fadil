@@ -24,6 +24,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
         ]);
+        // Derrière un proxy (Render, Docker, nginx), définir TRUSTED_PROXIES dans .env
+        // (liste d'IP séparées par des virgules, ou * si l'app n'est joignable QUE via le proxy).
+        // Sans cela, request()->ip() renverrait l'IP du proxy : limiteur et journal faussés.
+        $proxies = env('TRUSTED_PROXIES');
+        if ($proxies) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
         $middleware->append(\App\Http\Middleware\LogActivity::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {

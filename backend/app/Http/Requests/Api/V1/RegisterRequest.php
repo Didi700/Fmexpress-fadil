@@ -16,7 +16,15 @@ class RegisterRequest extends FormRequest
         return [
             'prenom' => ['required', 'string', 'max:255'],
             'nom' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'email' => [
+                'required', 'string', 'email', 'max:255',
+                \Illuminate\Validation\Rule::unique('users', 'email')->withoutTrashed(),
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (\App\Models\User::onlyTrashed()->where('email', $value)->exists()) {
+                        $fail('Cette adresse e-mail appartient à un compte supprimé et ne peut pas être réutilisée. Contactez le support.');
+                    }
+                },
+            ],
             'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
             'telephone' => ['nullable', 'string', 'max:20'],
             'device_name' => ['nullable', 'string', 'max:100'],
