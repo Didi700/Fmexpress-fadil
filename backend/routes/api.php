@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\EnvoiController as AdminEnvoiController;
@@ -44,6 +45,13 @@ Route::prefix('v1')->group(function () {
         Route::get('/clients/{id}', [AdminClientController::class, 'show'])->whereNumber('id');
 
         Route::get('/statistiques', [AdminStatistiquesController::class, 'index']);
+
+        // SUPER_ADMIN uniquement
+        Route::middleware('role:SUPER_ADMIN')->group(function () {
+            Route::get('/admins', [AdminUserController::class, 'index']);
+            Route::post('/admins', [AdminUserController::class, 'store']);
+            Route::delete('/admins/{id}', [AdminUserController::class, 'destroy'])->whereNumber('id');
+        });
     });
 
     // Espace client
