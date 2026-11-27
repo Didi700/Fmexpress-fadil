@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\OperationImpossibleException;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -10,13 +11,15 @@ class AdminUserService
 {
     public const ROLES_ADMIN = ['ADMIN', 'SUPER_ADMIN'];
 
+    public function __construct(private ActivityLogger $journal) {}
+
     /**
      * @param  array{prenom: string, nom: string, email: string, password: string, role: string, telephone?: string|null}  $donnees
      */
-    public function creer(array $donnees): User
+    public function creer(array $donnees, ?User $acteur = null, ?string $source = null): User
     {
         // Mot de passe en clair : il est hashé par le cast `hashed` du modèle.
-        return User::create([
+        $admin = User::create([
             'prenom' => $donnees['prenom'],
             'nom' => $donnees['nom'],
             'email' => $donnees['email'],
@@ -24,6 +27,13 @@ class AdminUserService
             'telephone' => $donnees['telephone'] ?? null,
             'role' => $donnees['role'],
         ]);
+
+        $this->journal->enregistrer(
+            ActivityLog::ADMIN_CREATED, ActivityLog::ALERT, $acteur,
+            meta: ['cible_id' => $admin->id, 'cible_role' => $admin->role, 'source' => $source],
+        );
+
+        return $admin;
     }
 
     /**
@@ -34,7 +44,7 @@ class AdminUserService
      */
     public function supprimer(User $acteur, int $cibleId): User
     {
-        return DB::transaction(function () use ($acteur, $cibleId) {
+        $cible = DB::transaction(function () use ($acteur, $cibleId) {
             // Verrou sur tous les super admins actifs : deux suppressions simultanées sont
             // sérialisées, donc deux super admins ne peuvent pas se supprimer mutuellement.
             $superAdmins = User::query()->where('role', 'SUPER_ADMIN')->lockForUpdate()->get();
@@ -54,5 +64,13 @@ class AdminUserService
 
             return $cible;
         });
+
+        // Après le commit (voir ActivityLogger).
+        $this->journal->enregistrer(
+            ActivityLog::ADMIN_DELETED, ActivityLog::ALERT, $acteur,
+            meta: ['cible_id' => $cible->id, 'cible_role' => $cible->role],
+        );
+
+        return $cible;
     }
 }

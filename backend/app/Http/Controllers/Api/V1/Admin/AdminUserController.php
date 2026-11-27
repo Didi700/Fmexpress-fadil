@@ -53,7 +53,7 @@ class AdminUserController extends Controller
 
     public function store(StoreAdminUserRequest $request, AdminUserService $service): JsonResponse
     {
-        $admin = $service->creer($request->validated());
+        $admin = $service->creer($request->validated(), $request->user());
 
         return ApiResponse::created(new AdminUserResource($admin), 'Administrateur créé avec succès.');
     }

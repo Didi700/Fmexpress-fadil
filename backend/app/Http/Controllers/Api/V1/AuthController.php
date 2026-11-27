@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Resources\Api\V1\UserResource;
+use App\Models\ActivityLog;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,6 +16,8 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function __construct(private ActivityLogger $journal) {}
+
     public function register(RegisterRequest $request): JsonResponse
     {
         // Un compte inscrit via l'API est TOUJOURS CLIENT (le rôle n'est jamais lu de la requête).
@@ -25,6 +29,8 @@ class AuthController extends Controller
             'telephone' => $request->validated('telephone'),
             'role' => 'CLIENT',
         ]);
+
+        $this->journal->enregistrer(ActivityLog::REGISTER, user: $user, deviceName: $request->validated('device_name'));
 
         return ApiResponse::created(
             $this->payloadToken($user, $request->validated('device_name')),
@@ -42,8 +48,16 @@ class AuthController extends Controller
         $ok = Hash::check($request->validated('password'), $hash);
 
         if (! $user || ! $ok) {
+            // Le mot de passe saisi n'est jamais journalisé ; l'e-mail seulement s'il est valide.
+            $this->journal->enregistrer(
+                ActivityLog::LOGIN_FAILED, ActivityLog::WARNING, $user,
+                emailSaisi: $request->validated('email'), statutHttp: 401, deviceName: $request->validated('device_name'),
+            );
+
             return ApiResponse::error('Ces identifiants ne correspondent pas à nos enregistrements.', 401);
         }
+
+        $this->journal->enregistrer(ActivityLog::LOGIN_SUCCESS, user: $user, deviceName: $request->validated('device_name'));
 
         return ApiResponse::success(
             $this->payloadToken($user, $request->validated('device_name')),
@@ -53,6 +67,8 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        $this->journal->enregistrer(ActivityLog::LOGOUT, user: $request->user(), deviceName: $request->user()->currentAccessToken()?->name);
+
         $request->user()->currentAccessToken()?->delete();
 
         return ApiResponse::success(null, 'Déconnexion réussie.');

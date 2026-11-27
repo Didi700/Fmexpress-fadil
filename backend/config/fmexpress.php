@@ -93,4 +93,13 @@ return [
     ],
 
     'pagination' => 10,
+
+    'activite' => [
+        // Chemins (api/v1/...) dont la simple consultation est journalisée (SENSITIVE_READ).
+        'lectures_sensibles' => [
+            'api/v1/admin/admins',
+            'api/v1/admin/activity-logs*',
+            'api/v1/admin/security/*',
+        ],
+    ],
 ];

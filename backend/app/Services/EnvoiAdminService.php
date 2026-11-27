@@ -4,12 +4,15 @@ namespace App\Services;
 
 use App\Exceptions\ActionInterditeException;
 use App\Models\Envoi;
+use App\Models\ActivityLog;
 use App\Models\EnvoiLog;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class EnvoiAdminService
 {
+    public function __construct(private ActivityLogger $journal) {}
+
     /** Statuts finaux : seul un SUPER_ADMIN peut encore changer le statut. */
     public const STATUTS_VERROUILLES = ['LIVRE', 'ANNULEE'];
 
@@ -35,7 +38,7 @@ class EnvoiAdminService
 
     private function changer(int $envoiId, string $champ, string $action, string $nouveau, User $admin, bool $verrouiller): bool
     {
-        return DB::transaction(function () use ($envoiId, $champ, $action, $nouveau, $admin, $verrouiller) {
+        $resultat = DB::transaction(function () use ($envoiId, $champ, $action, $nouveau, $admin, $verrouiller) {
             // Relecture sous verrou : l'ancienne valeur journalisée est celle réellement remplacée,
             // même si deux admins agissent en même temps.
             $envoi = Envoi::query()->whereKey($envoiId)->lockForUpdate()->firstOrFail();
@@ -48,7 +51,7 @@ class EnvoiAdminService
             }
 
             if ($ancien === $nouveau) {
-                return false;
+                return null;
             }
 
             $envoi->{$champ} = $nouveau;
@@ -62,7 +65,20 @@ class EnvoiAdminService
                 'nouvelle_valeur' => $nouveau,
             ]);
 
-            return true;
+            return $ancien;
         });
+
+        if ($resultat === null) {
+            return false;
+        }
+
+        // Journal de sécurité, après le commit : envoi_logs reste le journal métier de référence.
+        $this->journal->enregistrer(
+            $champ === 'statut' ? ActivityLog::ENVOI_STATUT : ActivityLog::ENVOI_PAIEMENT,
+            user: $admin,
+            meta: ['envoi_id' => $envoiId, 'ancienne_valeur' => $resultat, 'nouvelle_valeur' => $nouveau],
+        );
+
+        return true;
     }
 }

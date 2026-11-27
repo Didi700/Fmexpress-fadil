@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\UpdatePasswordRequest;
 use App\Http\Requests\Api\V1\UpdateProfilRequest;
 use App\Http\Resources\Api\V1\UserResource;
+use App\Models\ActivityLog;
+use App\Services\ActivityLogger;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
@@ -22,7 +24,7 @@ class ProfileController extends Controller
         );
     }
 
-    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
+    public function updatePassword(UpdatePasswordRequest $request, ActivityLogger $journal): JsonResponse
     {
         $user = $request->user();
 
@@ -36,6 +38,8 @@ class ProfileController extends Controller
 
         // Révoque les tokens des autres appareils ; l'appareil courant reste connecté.
         $user->tokens()->where('id', '!=', $user->currentAccessToken()?->id)->delete();
+
+        $journal->enregistrer(ActivityLog::PASSWORD_CHANGED, user: $user);
 
         return ApiResponse::success(null, 'Votre mot de passe a été changé avec succès.');
     }

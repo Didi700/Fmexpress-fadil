@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Services\AdminUserService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 
@@ -59,8 +60,8 @@ class AdminCreate extends Command
             return self::FAILURE;
         }
 
-        // Mot de passe en clair : il est hashé par le cast `hashed` du modèle.
-        User::create(compact('prenom', 'nom', 'email', 'password', 'role'));
+        // Mot de passe en clair : il est hashé par le cast `hashed` du modèle (dans le service).
+        app(AdminUserService::class)->creer(compact('prenom', 'nom', 'email', 'password', 'role'), null, 'cli');
 
         $this->info("Compte {$role} créé pour {$email}.");
 
