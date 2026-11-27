@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\EnvoiController as AdminEnvoiController;
+use App\Http\Controllers\Api\V1\Admin\StatistiquesController as AdminStatistiquesController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\EnvoiController;
@@ -37,6 +39,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/envois/{id}', [AdminEnvoiController::class, 'show'])->whereNumber('id')->name('api.v1.admin.envois.show');
         Route::patch('/envois/{id}/statut', [AdminEnvoiController::class, 'updateStatut'])->whereNumber('id');
         Route::patch('/envois/{id}/paiement', [AdminEnvoiController::class, 'updatePaiement'])->whereNumber('id');
+
+        Route::get('/clients', [AdminClientController::class, 'index']);
+        Route::get('/clients/{id}', [AdminClientController::class, 'show'])->whereNumber('id');
+
+        Route::get('/statistiques', [AdminStatistiquesController::class, 'index']);
     });
 
     // Espace client
