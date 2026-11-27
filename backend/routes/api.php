@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\V1\Admin\EnvoiController as AdminEnvoiController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\EnvoiController;
@@ -29,7 +31,12 @@ Route::prefix('v1')->group(function () {
     // Espace admin (ADMIN et SUPER_ADMIN). Les routes sont ajoutées aux sous-étapes 2.2 et suivantes ;
     // la gestion des admins et le journal de sécurité seront dans un sous-groupe role:SUPER_ADMIN.
     Route::prefix('admin')->middleware(['auth:sanctum', 'role:ADMIN|SUPER_ADMIN'])->group(function () {
-        //
+        Route::get('/dashboard', [AdminDashboardController::class, 'index']);
+
+        Route::get('/envois', [AdminEnvoiController::class, 'index']);
+        Route::get('/envois/{id}', [AdminEnvoiController::class, 'show'])->whereNumber('id')->name('api.v1.admin.envois.show');
+        Route::patch('/envois/{id}/statut', [AdminEnvoiController::class, 'updateStatut'])->whereNumber('id');
+        Route::patch('/envois/{id}/paiement', [AdminEnvoiController::class, 'updatePaiement'])->whereNumber('id');
     });
 
     // Espace client

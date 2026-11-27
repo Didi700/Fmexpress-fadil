@@ -13,7 +13,9 @@ France (bleu/blanc/rouge) et Bénin (vert/jaune/rouge), dégradé bleu → vert.
 - Reste dans mes compétences : Laravel, MySQL, React, JavaScript. Pas de techno exotique.
 - GIT : seules les commandes en LECTURE SEULE sont autorisées (status, log, show, diff).
   Toutes les autres sont interdites. Je gère les commits moi-même.
-- Ne lance pas de migration sans me donner la commande d'abord.
+- BASE DE DONNÉES : n'exécute AUCUNE commande qui se connecte à ma base (migrate, migrate --pretend,
+  tinker, db:*, seed, etc.). Donne-moi la commande, je la lance moi-même. Les tests PHPUnit sur
+  SQLite en mémoire sont autorisés.
 
 ## Architecture
 - MONOREPO. Laravel 12 (PHP 8.4) est dans `backend/` (artisan, composer.json, .env, phpunit.xml,

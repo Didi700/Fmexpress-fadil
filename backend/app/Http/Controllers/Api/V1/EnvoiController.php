@@ -11,6 +11,7 @@ use App\Models\Envoi;
 use App\Services\EnvoiService;
 use App\Services\PricingService;
 use App\Support\ApiResponse;
+use App\Support\Recherche;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,14 +25,7 @@ class EnvoiController extends Controller
         $query = $user->envois()->with('lignes');
 
         if ($search = $request->validated('search')) {
-            // Les caractères % _ saisis par l'utilisateur sont traités littéralement.
-            $motif = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($search)).'%';
-
-            $query->where(function ($q) use ($motif) {
-                foreach (['numero_suivi', 'expediteur_ville', 'destinataire_ville', 'destinataire_nom'] as $colonne) {
-                    $q->orWhereRaw("LOWER({$colonne}) LIKE ? ESCAPE '!'", [$motif]);
-                }
-            });
+            Recherche::appliquer($query, ['numero_suivi', 'expediteur_ville', 'destinataire_ville', 'destinataire_nom'], $search);
         }
 
         if ($statut = $request->validated('statut')) {
