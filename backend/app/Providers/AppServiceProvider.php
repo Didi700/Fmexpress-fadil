@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Contracts\GeoLocator;
+use App\Contracts\VerificateurMmdb;
 use App\Models\ActivityLog;
+use App\Services\DbIpGeoLocator;
+use App\Services\ReaderVerificateur;
 use App\Services\ActivityLogger;
 use App\Support\ApiResponse;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -17,7 +21,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(GeoLocator::class, fn () => new DbIpGeoLocator());
+        $this->app->bind(VerificateurMmdb::class, ReaderVerificateur::class);
     }
 
     /**

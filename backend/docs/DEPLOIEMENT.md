@@ -27,6 +27,23 @@ Cette liste se complète au fil des phases. Cocher chaque point avant une mise e
 ## Tâches planifiées
 - [ ] Cron `* * * * * cd /chemin/backend && php artisan schedule:run` (purge du journal d'activité).
 
+## Géolocalisation des IP (DB-IP City Lite)
+- [ ] Installer la base après chaque déploiement : `php artisan geoip:update --accept-license`
+      (fichier d'environ 120 Mo, `storage/app/geoip/dbip-city-lite.mmdb`, ignoré par git).
+      Sans base, l'application fonctionne : les lignes du journal sont simplement marquées `INDISPONIBLE`.
+- [ ] AVANT LA MISE EN PRODUCTION : lire les CGU de DB-IP (https://db-ip.com/tos.php) et la licence
+      CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). L'usage commercial de la base Lite n'a PAS été
+      vérifié (les pages publiques ne le précisent pas).
+- [ ] Le dossier `storage/app/geoip/` doit PERSISTER (volume Docker / disque persistant) ; sinon la base
+      est perdue à chaque redéploiement. Variable optionnelle : `GEOIP_DATABASE_PATH`.
+- [ ] Planifier `geoip:update` chaque mois (cron ou scheduler). DB-IP publie un fichier par mois : cron `php artisan geoip:update --accept-license`
+      (la commande vérifie le fichier avant de remplacer l'ancien ; l'ancien reste en `.precedent`).
+- [ ] ATTRIBUTION OBLIGATOIRE (licence CC BY 4.0) : afficher « IP Geolocation by DB-IP » avec un lien vers
+      https://db-ip.com partout où un pays ou une ville est affiché (web ET mobile).
+      Présenter la ville comme APPROXIMATIVE.
+- [ ] `GEOIP_ENABLED=false` pour désactiver la fonction.
+
 ## Juridique
 - [ ] Mentionner dans la politique de confidentialité que les journaux de sécurité (dont l'adresse IP)
       sont conservés 90 jours puis purgés.
+- [ ] Mentionner la géolocalisation approximative des IP (base hors ligne, aucune IP envoyée à un tiers).

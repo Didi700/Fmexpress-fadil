@@ -95,6 +95,16 @@ return [
     'pagination' => 10,
 
     'activite' => [
+        // Géolocalisation des IP du journal : base hors ligne DB-IP City Lite (.mmdb, ignorée par git).
+        // Licence CC BY 4.0 : afficher « IP Geolocation by DB-IP » (lien https://db-ip.com) partout où pays/ville sont montrés.
+        'geoip' => [
+            'actif' => env('GEOIP_ENABLED', true),
+            'chemin' => env('GEOIP_DATABASE_PATH', storage_path('app/geoip/dbip-city-lite.mmdb')),
+            'cache_jours' => 30,
+            'taille_min_octets' => 5 * 1024 * 1024,        // un vrai fichier fait ~100+ Mo
+            'taille_max_octets' => 1536 * 1024 * 1024,     // garde-fou anti « bombe de décompression »
+        ],
+
         // Chemins (api/v1/...) dont la simple consultation est journalisée (SENSITIVE_READ).
         'lectures_sensibles' => [
             'api/v1/admin/admins',

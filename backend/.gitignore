@@ -1,3 +1,8 @@
 /vendor
 /node_modules
 .env
+# Base de géolocalisation DB-IP (volumineuse, licence CC BY 4.0, téléchargée par geoip:update)
+*.mmdb
+*.mmdb.gz
+*.mmdb.precedent
+/storage/app/geoip-tmp-*

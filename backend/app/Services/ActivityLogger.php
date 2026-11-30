@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Jobs\GeolocaliserActivite;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Support\GeoResultat;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -14,6 +16,8 @@ use Throwable;
  */
 class ActivityLogger
 {
+    public function __construct(private GeoLocalisation $geo) {}
+
     /**
      * @param  array<string, mixed>  $meta  filtré par la liste blanche ActivityLog::META_AUTORISEES
      */
@@ -33,12 +37,24 @@ class ActivityLogger
 
             $meta = $this->filtrerMeta($meta);
 
-            return ActivityLog::create([
+            $ip = $request->ip();
+
+            // Résultat connu sans appeler la base (IP privée, cache, base absente) ; sinon recherche différée.
+            $geo = null;
+            $differer = false;
+
+            if ($ip !== null && $this->geo->actif()) {
+                $geo = $this->geo->connuSansRecherche($ip)
+                    ?? (! $this->geo->disponible() ? new GeoResultat(GeoResultat::INDISPONIBLE) : null);
+                $differer = $geo === null;
+            }
+
+            $log = ActivityLog::create([
                 'user_id' => $user?->id,
                 'email_saisi' => $this->emailValide($emailSaisi),
                 'evenement' => $evenement,
                 'gravite' => $gravite,
-                'ip' => $request->ip(),
+                'ip' => $ip,
                 'user_agent' => $this->tronquer($request->userAgent(), 255),
                 'methode' => $request->method(),
                 // path() : jamais de query string (elle pourrait contenir un secret)
@@ -46,7 +62,17 @@ class ActivityLogger
                 'statut_http' => $statutHttp,
                 'device_name' => $this->tronquer($deviceName, 100),
                 'meta' => $meta === [] ? null : $meta,
+                'pays' => $geo?->pays,
+                'ville' => $geo?->ville,
+                'geo_statut' => $geo?->statut,
             ]);
+
+            // IP publique sans résultat immédiat : géolocalisation après l'envoi de la réponse.
+            if ($differer) {
+                GeolocaliserActivite::dispatchAfterResponse($log->id);
+            }
+
+            return $log;
         } catch (Throwable $e) {
             report($e);
 
