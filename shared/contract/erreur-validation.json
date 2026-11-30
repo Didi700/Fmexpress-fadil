@@ -6,8 +6,11 @@
         "valeur_declaree": [
             "La valeur déclarée est obligatoire pour souscrire l'assurance."
         ],
-        "articles.0.categorie": [
-            "Catégorie d'article inconnue."
+        "mode_livraison": [
+            "Le champ mode de livraison est obligatoire."
+        ],
+        "articles.0.poids": [
+            "Le champ poids de l'article 1 est obligatoire."
         ]
     }
 }

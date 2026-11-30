@@ -70,9 +70,10 @@ class ContratApiTest extends TestCase
             'dashboard' => $this->appeler('GET', '/api/v1/dashboard', $token),
             'suivi-public' => $this->appeler('GET', '/api/v1/suivi/'.$creation->json('data.numero_suivi')),
             'profil-mise-a-jour' => $this->appeler('PUT', '/api/v1/profil', $token, ['prenom' => 'Awa', 'nom' => 'Dossou', 'email' => 'awa@example.com', 'telephone' => '0600000000']),
-            // Champs aux messages français personnalisés : valeur_declaree obligatoire avec l'assurance, catégorie inconnue (clé « articles.0.categorie »).
+            // Erreur 422 réaliste : message par défaut (mode_livraison), message personnalisé (valeur_declaree)
+            // et clé à points d'une ligne du panier (articles.0.poids, « article 1 »).
             'erreur-validation' => $this->appeler('POST', '/api/v1/envois/simulation', $token, [
-                'mode_livraison' => 'EXPRESS', 'assurance' => true, 'articles' => [['categorie' => 'INCONNUE', 'quantite' => 1, 'poids' => 1]],
+                'assurance' => true, 'articles' => [['categorie' => 'STANDARD', 'quantite' => 1]],
             ]),
         ];
     }
