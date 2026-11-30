@@ -103,6 +103,33 @@ return [
             'cache_jours' => 30,
             'taille_min_octets' => 5 * 1024 * 1024,        // un vrai fichier fait ~100+ Mo
             'taille_max_octets' => 1536 * 1024 * 1024,     // garde-fou anti « bombe de décompression »
+            // Texte à afficher (et renvoyé par l'API dans le champ « attribution ») quand pays/ville sont montrés.
+            'attribution' => [
+                'texte' => 'IP Geolocation by DB-IP',
+                'url' => 'https://db-ip.com',
+                'note' => 'Localisation approximative (pays et ville déduits de l\'adresse IP, à titre indicatif).',
+            ],
+        ],
+
+        // Conservation du journal : purge quotidienne (php artisan activity:purge), par lots.
+        'retention_jours' => 90,
+        'purge_lot' => 1000,
+
+        // Alertes de sécurité (GET /admin/security/alerts). Une alerte est une INFORMATION à vérifier,
+        // jamais un blocage : le pays déduit d'une IP est un indice, pas une preuve (réseaux mobiles partagés).
+        'alertes' => [
+            'periode_defaut_heures' => 24,
+            'periode_max_heures' => 24 * 30,
+            'max_alertes' => 200,
+
+            // 1) Échecs de connexion répétés pour un même e-mail OU une même IP.
+            'echecs_connexion' => ['actif' => true, 'seuil' => 5, 'fenetre_minutes' => 10],
+            // 2) Connexion ADMIN / SUPER_ADMIN depuis une IP ou un pays jamais vu pour ce compte (jamais à la 1re connexion).
+            'connexion_admin_inhabituelle' => ['actif' => true],
+            // 3) Création ou suppression d'un administrateur.
+            'gestion_admins' => ['actif' => true],
+            // 4) Refus 403 répétés d'un même compte.
+            'refus_403' => ['actif' => true, 'seuil' => 10, 'fenetre_minutes' => 10],
         ],
 
         // Chemins (api/v1/...) dont la simple consultation est journalisée (SENSITIVE_READ).

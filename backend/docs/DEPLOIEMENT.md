@@ -25,7 +25,10 @@ Cette liste se complète au fil des phases. Cocher chaque point avant une mise e
       ne couvrent que SQLite).
 
 ## Tâches planifiées
-- [ ] Cron `* * * * * cd /chemin/backend && php artisan schedule:run` (purge du journal d'activité).
+- [ ] Cron `* * * * * cd /chemin/backend && php artisan schedule:run >> /dev/null 2>&1`
+      (purge quotidienne à 03:15 : `activity:purge`, conservation 90 jours = `fmexpress.activite.retention_jours`).
+      Vérifier : `php artisan schedule:list`. Purge manuelle : `php artisan activity:purge --days=90`.
+- [ ] Migration `add_occurrences_to_activity_logs_table` (compteur des refus dédoublonnés, alertes 403).
 
 ## Géolocalisation des IP (DB-IP City Lite)
 - [ ] Installer la base après chaque déploiement : `php artisan geoip:update --accept-license`

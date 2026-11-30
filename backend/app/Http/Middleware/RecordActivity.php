@@ -56,16 +56,31 @@ class RecordActivity
             return;
         }
 
-        // Dédoublonnage des événements d'échec (anti-saturation du journal).
+        // Dédoublonnage des événements d'échec (anti-saturation du journal) : une seule ligne par minute,
+        // mais les requêtes écartées sont COMPTÉES (colonne occurrences) pour que les alertes voient la rafale.
+        $cle = null;
+
         if ($statut >= 400) {
             $cle = 'activity:'.$evenement.':'.sha1(($request->ip() ?? '').'|'.($user?->id ?? '').'|'.$request->method().'|'.$request->path());
 
             if (! Cache::add($cle, 1, 60)) {
+                if ($ligneId = Cache::get($cle.':ligne')) {
+                    try {
+                        ActivityLog::whereKey($ligneId)->increment('occurrences');
+                    } catch (\Throwable $e) {
+                        report($e);   // une panne du journal ne doit jamais casser la requête
+                    }
+                }
+
                 return;
             }
         }
 
-        $this->journal->enregistrer($evenement, $gravite, $user, statutHttp: $statut, request: $request);
+        $log = $this->journal->enregistrer($evenement, $gravite, $user, statutHttp: $statut, request: $request);
+
+        if ($cle !== null && $log !== null) {
+            Cache::put($cle.':ligne', $log->id, 60);
+        }
     }
 
     private function estLectureSensible(Request $request): bool

@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\ActivityLogController;
 use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\EnvoiController as AdminEnvoiController;
+use App\Http\Controllers\Api\V1\Admin\SecurityController;
 use App\Http\Controllers\Api\V1\Admin\StatistiquesController as AdminStatistiquesController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -46,11 +48,19 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/statistiques', [AdminStatistiquesController::class, 'index']);
 
+        // Révocation de tokens : ADMIN et SUPER_ADMIN (un ADMIN ne touche pas aux tokens d'un SUPER_ADMIN : 403)
+        Route::get('/security/users/{id}/tokens', [SecurityController::class, 'tokens'])->whereNumber('id');
+        Route::delete('/security/tokens/{id}', [SecurityController::class, 'revoquer'])->whereNumber('id');
+        Route::delete('/security/users/{id}/tokens', [SecurityController::class, 'revoquerTous'])->whereNumber('id');
+
         // SUPER_ADMIN uniquement
         Route::middleware('role:SUPER_ADMIN')->group(function () {
             Route::get('/admins', [AdminUserController::class, 'index']);
             Route::post('/admins', [AdminUserController::class, 'store']);
             Route::delete('/admins/{id}', [AdminUserController::class, 'destroy'])->whereNumber('id');
+
+            Route::get('/activity-logs', [ActivityLogController::class, 'index']);
+            Route::get('/security/alerts', [SecurityController::class, 'alertes']);
         });
     });
 
