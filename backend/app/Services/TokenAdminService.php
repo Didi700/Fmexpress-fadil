@@ -16,10 +16,10 @@ class TokenAdminService
 {
     public function __construct(private ActivityLogger $journal) {}
 
-    /** Un ADMIN ne touche pas aux tokens d'un SUPER_ADMIN. */
+    /** Un ADMIN n'agit que sur des CLIENTS ; seul un SUPER_ADMIN touche aux tokens des admins (et des super admins). */
     private function verifierDroit(User $acteur, User $cible): void
     {
-        if ($cible->role === 'SUPER_ADMIN' && $acteur->role !== 'SUPER_ADMIN') {
+        if ($acteur->role !== 'SUPER_ADMIN' && $cible->role !== 'CLIENT') {
             throw new AccessDeniedHttpException('Accès refusé.');
         }
     }

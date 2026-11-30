@@ -101,41 +101,47 @@ class RevocationTokensTest extends TestCase
         $this->assertSame('2 token(s)', ActivityLog::where('evenement', ActivityLog::TOKEN_REVOKED)->sole()->meta['ancienne_valeur']);
     }
 
-    public function test_un_admin_ne_revoque_pas_les_tokens_d_un_super_admin(): void
+    public function test_un_admin_n_agit_que_sur_des_clients(): void
     {
-        $super = User::factory()->superAdmin()->create();
-        $plain = $super->createToken('mac')->plainTextToken;
-        $tokenId = $super->tokens()->value('id');
         $admin = User::factory()->admin()->create();
-
-        $this->agirEn($admin);
-        $this->deleteJson("/api/v1/admin/security/tokens/{$tokenId}")->assertStatus(403);
-        $this->deleteJson("/api/v1/admin/security/users/{$super->id}/tokens")->assertStatus(403);
-        $this->getJson("/api/v1/admin/security/users/{$super->id}/tokens")->assertStatus(403);
-
-        $this->avecToken($plain)->assertOk();   // toujours valide
-        $this->assertSame(0, ActivityLog::where('evenement', ActivityLog::TOKEN_REVOKED)->count());
-        $this->assertSame(3, ActivityLog::where('evenement', ActivityLog::ACCESS_DENIED)->where('user_id', $admin->id)->count());   // tentatives tracées
-
-        // Un super admin, lui, le peut.
-        $this->agirEn(User::factory()->superAdmin()->create());
-        $this->deleteJson("/api/v1/admin/security/tokens/{$tokenId}")->assertOk();
-        $this->avecToken($plain)->assertStatus(401);
-    }
-
-    public function test_un_admin_peut_revoquer_les_tokens_d_un_autre_admin_et_d_un_client(): void
-    {
-        $autreAdmin = User::factory()->admin()->create();
-        $autreAdmin->createToken('x');
         $client = User::factory()->create();
         $client->createToken('y');
 
-        $this->agirEn(User::factory()->admin()->create());
-        $this->deleteJson("/api/v1/admin/security/users/{$autreAdmin->id}/tokens")->assertOk();
-        $this->deleteJson("/api/v1/admin/security/users/{$client->id}/tokens")->assertOk();
+        foreach ([User::factory()->superAdmin()->create(), User::factory()->admin()->create(), $admin] as $interdit) {
+            $plain = $interdit->createToken('mac')->plainTextToken;
+            $tokenId = $interdit->tokens()->value('id');
 
-        $this->assertSame(0, PersonalAccessToken::count());
-        $this->assertSame(['WARNING', 'INFO'], ActivityLog::where('evenement', ActivityLog::TOKEN_REVOKED)->orderBy('id')->pluck('gravite')->all());
+            $this->agirEn($admin);
+            $this->deleteJson("/api/v1/admin/security/tokens/{$tokenId}")->assertStatus(403);
+            $this->deleteJson("/api/v1/admin/security/users/{$interdit->id}/tokens")->assertStatus(403);
+            $this->getJson("/api/v1/admin/security/users/{$interdit->id}/tokens")->assertStatus(403);
+
+            $this->avecToken($plain)->assertOk();   // toujours valide
+        }
+
+        $this->assertSame(0, ActivityLog::where('evenement', ActivityLog::TOKEN_REVOKED)->count());
+        $this->assertSame(9, ActivityLog::where('evenement', ActivityLog::ACCESS_DENIED)->where('user_id', $admin->id)->count());   // tentatives tracées
+
+        // Sur un client : autorisé.
+        $this->agirEn($admin);
+        $this->deleteJson("/api/v1/admin/security/users/{$client->id}/tokens")->assertOk();
+    }
+
+    public function test_seul_un_super_admin_touche_aux_tokens_des_admins(): void
+    {
+        $super = User::factory()->superAdmin()->create();
+        $cibles = [User::factory()->admin()->create(), User::factory()->superAdmin()->create()];
+        $plains = array_map(fn (User $u) => $u->createToken('x')->plainTextToken, $cibles);
+
+        $this->agirEn($super);
+        $this->getJson("/api/v1/admin/security/users/{$cibles[0]->id}/tokens")->assertOk();
+        $tokenId = $cibles[0]->tokens()->value('id');
+        $this->deleteJson("/api/v1/admin/security/tokens/{$tokenId}")->assertOk();
+        $this->deleteJson("/api/v1/admin/security/users/{$cibles[1]->id}/tokens")->assertOk();
+
+        $this->avecToken($plains[0])->assertStatus(401);
+        $this->avecToken($plains[1])->assertStatus(401);
+        $this->assertSame(['WARNING', 'WARNING'], ActivityLog::where('evenement', ActivityLog::TOKEN_REVOKED)->orderBy('id')->pluck('gravite')->all());
     }
 
     public function test_cibles_inexistantes(): void

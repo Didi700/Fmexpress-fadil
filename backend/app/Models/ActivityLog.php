@@ -69,8 +69,28 @@ class ActivityLog extends Model
         return ['meta' => 'array', 'created_at' => 'datetime'];
     }
 
-    public static function plateformeDepuisUserAgent(?string $userAgent): string
+    /**
+     * Mots-clés de device_name (nom d'appareil envoyé à la connexion), PRIORITAIRES sur le user_agent
+     * quand ils sont reconnus. Un device_name inconnu ou absent laisse la décision au user_agent.
+     */
+    private const MOTS_DEVICE = [
+        'android' => ['android'],
+        'ios' => ['iphone', 'ipad', 'ios'],
+        'web' => ['web', 'browser', 'navigateur'],
+    ];
+
+    public static function plateforme(?string $userAgent, ?string $deviceName = null): string
     {
+        $device = mb_strtolower((string) $deviceName);
+
+        foreach (self::MOTS_DEVICE as $plateforme => $mots) {
+            foreach ($mots as $mot) {
+                if ($device !== '' && str_contains($device, $mot)) {
+                    return $plateforme;
+                }
+            }
+        }
+
         $ua = mb_strtolower((string) $userAgent);
 
         return match (true) {
@@ -81,20 +101,27 @@ class ActivityLog extends Model
         };
     }
 
-    /** Même règle que plateformeDepuisUserAgent(), en SQL (LOWER + LIKE : identique sur MySQL, PostgreSQL et SQLite). */
+    /** Même règle que plateforme(), en SQL (LOWER + LIKE : identique sur MySQL, PostgreSQL et SQLite). Valeurs constantes uniquement. */
     public function scopePlateforme(Builder $query, string $plateforme): void
     {
+        $dev = "LOWER(COALESCE(device_name, ''))";
         $ua = 'LOWER(user_agent)';
-        $natif = fn (Builder $q) => $q->whereRaw("{$ua} NOT LIKE 'mozilla%'");
 
-        match ($plateforme) {
-            'web' => $query->whereRaw("{$ua} LIKE 'mozilla%'"),
-            'android' => $query->where($natif)->whereRaw("{$ua} LIKE '%okhttp%'"),
-            'ios' => $query->where($natif)->where(fn (Builder $q) => $q->whereRaw("{$ua} LIKE '%cfnetwork%'")->orWhereRaw("{$ua} LIKE '%darwin%'")),
-            default => $query->where(fn (Builder $q) => $q->whereNull('user_agent')->orWhere(fn (Builder $n) => $n
-                ->whereRaw("{$ua} NOT LIKE 'mozilla%'")->whereRaw("{$ua} NOT LIKE '%okhttp%'")
-                ->whereRaw("{$ua} NOT LIKE '%cfnetwork%'")->whereRaw("{$ua} NOT LIKE '%darwin%'"))),
-        };
+        $deviceEst = fn (string $p) => '('.implode(' OR ', array_map(fn ($m) => "{$dev} LIKE '%{$m}%'", self::MOTS_DEVICE[$p])).')';
+        $deviceReconnu = '('.implode(' OR ', array_map($deviceEst, array_keys(self::MOTS_DEVICE))).')';
+
+        $uaEst = [
+            'web' => "{$ua} LIKE 'mozilla%'",
+            'android' => "{$ua} NOT LIKE 'mozilla%' AND {$ua} LIKE '%okhttp%'",
+            'ios' => "{$ua} NOT LIKE 'mozilla%' AND ({$ua} LIKE '%cfnetwork%' OR {$ua} LIKE '%darwin%')",
+            'autre' => "({$ua} IS NULL OR ({$ua} NOT LIKE 'mozilla%' AND {$ua} NOT LIKE '%okhttp%' AND {$ua} NOT LIKE '%cfnetwork%' AND {$ua} NOT LIKE '%darwin%'))",
+        ];
+
+        $plateforme = array_key_exists($plateforme, $uaEst) ? $plateforme : 'autre';
+
+        $query->whereRaw($plateforme === 'autre'
+            ? "(NOT {$deviceReconnu} AND {$uaEst['autre']})"
+            : "({$deviceEst($plateforme)} OR (NOT {$deviceReconnu} AND ({$uaEst[$plateforme]})))");
     }
 
     public function user(): BelongsTo

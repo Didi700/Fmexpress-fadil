@@ -16,6 +16,8 @@ Cette liste se complète au fil des phases. Cocher chaque point avant une mise e
 ## Comptes
 - [ ] Supprimer ou changer le mot de passe des comptes issus de l'ancien seeder
       (anciens comptes avec le mot de passe `password`, dont l'ancien super admin).
+- [ ] SUPPRIMER les comptes de test : `admin.test@example.com`, `superadmin.test@example.com`,
+      `test.api@example.com` (et leurs tokens). Vérifier qu'il ne reste aucun compte `@example.com`.
 - [ ] Créer les vrais administrateurs avec `php artisan admin:create`
       (mot de passe saisi en interactif). Le seeder ne s'exécute qu'en `APP_ENV=local`.
 
@@ -28,6 +30,9 @@ Cette liste se complète au fil des phases. Cocher chaque point avant une mise e
 - [ ] Cron `* * * * * cd /chemin/backend && php artisan schedule:run >> /dev/null 2>&1`
       (purge quotidienne à 03:15 : `activity:purge`, conservation 90 jours = `fmexpress.activite.retention_jours`).
       Vérifier : `php artisan schedule:list`. Purge manuelle : `php artisan activity:purge --days=90`.
+- [ ] LIMITE de la règle d'alerte n°2 (connexion admin depuis une IP ou un pays jamais vu) : « jamais vu » se juge
+      sur le journal CONSERVÉ. Après la purge à 90 jours, un admin inactif depuis plus longtemps repasse pour une
+      « première connexion » : aucune alerte n'est alors émise. Allonger `fmexpress.activite.retention_jours` si besoin.
 - [ ] Migration `add_occurrences_to_activity_logs_table` (compteur des refus dédoublonnés, alertes 403).
 
 ## Géolocalisation des IP (DB-IP City Lite)

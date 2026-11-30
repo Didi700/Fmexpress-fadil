@@ -29,7 +29,7 @@ class ActivityLogResource extends JsonResource
             'ville' => $this->ville,
             'ville_approximative' => true,
             'geo_statut' => $this->geo_statut,
-            'plateforme' => ActivityLog::plateformeDepuisUserAgent($this->user_agent),
+            'plateforme' => ActivityLog::plateforme($this->user_agent, $this->device_name),
             'device_name' => $this->device_name,
             'user_agent' => $this->user_agent,
             'methode' => $this->methode,

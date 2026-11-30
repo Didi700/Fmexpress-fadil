@@ -69,5 +69,12 @@ Rôles : CLIENT, ADMIN, SUPER_ADMIN (seul SUPER_ADMIN gère les admins).
 - Phase 0 (audit) : faite et validée.
 - Phase 1 (API client /api/v1, auth Sanctum, suivi public, PricingService, tests) : TERMINÉE et validée
   (54 tests OK, testée sur la vraie base, dépendances Composer à jour, 0 avis de sécurité).
-- Phase 2 (API admin + journal d'activité de sécurité) : plan en cours de validation, rien de codé.
-- Puis mobile Expo (client, puis admin), puis web React, puis finitions.
+- Phase 2 (API admin + journal d'activité de sécurité) : TERMINÉE et validée (sous-étapes 2.1 à 2.8 :
+  dashboard, envois, clients, statistiques, gestion des admins, journal d'activité `activity_logs`,
+  géolocalisation DB-IP Lite hors ligne, consultation du journal, alertes, révocation de tokens, purge).
+  Tests : 263+ OK sur SQLite en mémoire. Règles à retenir : seul SUPER_ADMIN consulte le journal et les
+  alertes et gère les admins ; un ADMIN ne gère les tokens que des CLIENTS ; une alerte est une information,
+  jamais un blocage ; attribution « IP Geolocation by DB-IP » (https://db-ip.com) obligatoire partout où
+  pays/ville s'affichent ; avant la prod, suivre `backend/docs/DEPLOIEMENT.md`.
+- PROCHAINE ÉTAPE : Phase 3 = mobile Expo (React Native, TypeScript), CLIENT d'abord, puis admin.
+  Puis web React, puis finitions.

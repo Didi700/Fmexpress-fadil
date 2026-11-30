@@ -84,6 +84,26 @@ class ConsultationJournalTest extends TestCase
         $this->assertSame([], $this->ids('pays=FR&gravite=WARNING'));
     }
 
+    public function test_device_name_prioritaire_sur_le_user_agent_pour_la_plateforme(): void
+    {
+        $this->superAdmin();
+        $mobile = $this->ligne(['email_saisi' => 'dev@y.fr', 'device_name' => 'Pixel-Android', 'user_agent' => 'Mozilla/5.0 (Linux; Android 14)']);   // UA navigateur, appareil Android
+        $iphone = $this->ligne(['email_saisi' => 'dev@y.fr', 'device_name' => 'iphone-awa', 'user_agent' => 'okhttp/4.12.0']);                       // UA contradictoire
+        $web = $this->ligne(['email_saisi' => 'dev@y.fr', 'device_name' => 'web-chrome', 'user_agent' => null]);
+        $inconnu = $this->ligne(['email_saisi' => 'dev@y.fr', 'device_name' => 'mon-telephone', 'user_agent' => 'okhttp/4.12.0']);                  // device_name non reconnu : le UA décide
+
+        $this->assertSame([$mobile->id, $inconnu->id], collect($this->ids('email=dev@y.fr&plateforme=android&ordre=asc&tri=created_at'))->sort()->values()->all());
+        $this->assertSame([$iphone->id], $this->ids('email=dev@y.fr&plateforme=ios'));
+        $this->assertSame([$web->id], $this->ids('email=dev@y.fr&plateforme=web'));
+        $this->assertSame([], $this->ids('email=dev@y.fr&plateforme=autre'));
+
+        $plateformes = collect($this->getJson('/api/v1/admin/activity-logs?email=dev@y.fr&tri=created_at&ordre=asc')->json('data.items'))->pluck('plateforme', 'id');
+        $this->assertSame('android', $plateformes[$mobile->id]);
+        $this->assertSame('ios', $plateformes[$iphone->id]);
+        $this->assertSame('web', $plateformes[$web->id]);
+        $this->assertSame('android', $plateformes[$inconnu->id]);
+    }
+
     public function test_filtres_invalides_refuses(): void
     {
         $this->superAdmin();
