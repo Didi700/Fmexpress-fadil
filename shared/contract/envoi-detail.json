@@ -1,0 +1,104 @@
+{
+    "success": true,
+    "message": "Détail de l'envoi.",
+    "data": {
+        "id": 1,
+        "numero_suivi": "FM2026110001",
+        "expediteur_ville": "Paris",
+        "expediteur_adresse": "1 rue de la Paix",
+        "expediteur_code_postal": "75001",
+        "destinataire_nom": "Koffi Mensah",
+        "destinataire_telephone": "+22997000000",
+        "destinataire_adresse": "Haie Vive",
+        "destinataire_ville": "Cotonou",
+        "poids_kg": 10.6,
+        "description_contenu": "Téléphones et vêtements",
+        "valeur_declaree": 500,
+        "mode_livraison": "URGENTE",
+        "assurance": true,
+        "prix_base": 405,
+        "prix_assurance": 10,
+        "prix_total": 415,
+        "statut": "EN_ATTENTE_CONFIRMATION",
+        "statut_label": "En attente de confirmation",
+        "statut_paiement": "EN_ATTENTE",
+        "statut_paiement_label": "En attente",
+        "lignes": [
+            {
+                "id": 1,
+                "categorie_produit": "TELEPHONE",
+                "categorie_label": "Téléphone portable",
+                "quantite": 2,
+                "poids_unitaire": 0.3,
+                "poids_total": 0.6,
+                "prix_unitaire": 60,
+                "prix_total": 120,
+                "description": "iPhone neufs"
+            },
+            {
+                "id": 2,
+                "categorie_produit": "STANDARD",
+                "categorie_label": "Produit standard",
+                "quantite": 1,
+                "poids_unitaire": 10,
+                "poids_total": 10,
+                "prix_unitaire": 15,
+                "prix_total": 150,
+                "description": "Produit standard"
+            }
+        ],
+        "timeline": [
+            {
+                "statut": "EN_ATTENTE_CONFIRMATION",
+                "label": "En attente de confirmation",
+                "atteint": true,
+                "actuel": true
+            },
+            {
+                "statut": "CONFIRMEE",
+                "label": "Confirmée",
+                "atteint": false,
+                "actuel": false
+            },
+            {
+                "statut": "RECUPERE",
+                "label": "Récupéré",
+                "atteint": false,
+                "actuel": false
+            },
+            {
+                "statut": "EN_PREPARATION",
+                "label": "En préparation",
+                "atteint": false,
+                "actuel": false
+            },
+            {
+                "statut": "EN_TRANSIT",
+                "label": "En transit",
+                "atteint": false,
+                "actuel": false
+            },
+            {
+                "statut": "ARRIVE_BENIN",
+                "label": "Arrivé au Bénin",
+                "atteint": false,
+                "actuel": false
+            },
+            {
+                "statut": "EN_LIVRAISON",
+                "label": "En livraison",
+                "atteint": false,
+                "actuel": false
+            },
+            {
+                "statut": "LIVRE",
+                "label": "Livré",
+                "atteint": false,
+                "actuel": false
+            }
+        ],
+        "created_at": "2026-11-30T13:20:13+00:00",
+        "updated_at": "2026-11-30T13:20:13+00:00"
+    },
+    "errors": null
+}

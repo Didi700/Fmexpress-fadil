@@ -42,5 +42,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (AuthenticationException $e, Request $r) => ApiResponse::error('Non authentifié.', 401));
         $exceptions->render(fn (AuthorizationException|AccessDeniedHttpException $e, Request $r) => ApiResponse::error('Accès refusé.', 403));
         $exceptions->render(fn (ModelNotFoundException|NotFoundHttpException $e, Request $r) => ApiResponse::error('Ressource introuvable.', 404));
-        $exceptions->render(fn (ThrottleRequestsException $e, Request $r) => ApiResponse::error('Trop de requêtes, réessayez dans un instant.', 429));
+        // Les en-têtes du limiteur (Retry-After, X-RateLimit-*) sont conservés : l'app mobile affiche un compte à rebours.
+        $exceptions->render(fn (ThrottleRequestsException $e, Request $r) => ApiResponse::error('Trop de requêtes, réessayez dans un instant.', 429)->withHeaders($e->getHeaders()));
     })->create();

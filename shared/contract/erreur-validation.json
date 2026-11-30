@@ -1,0 +1,13 @@
+{
+    "success": false,
+    "message": "Les données envoyées sont invalides.",
+    "data": null,
+    "errors": {
+        "valeur_declaree": [
+            "La valeur déclarée est obligatoire pour souscrire l'assurance."
+        ],
+        "articles.0.categorie": [
+            "Catégorie d'article inconnue."
+        ]
+    }
+}

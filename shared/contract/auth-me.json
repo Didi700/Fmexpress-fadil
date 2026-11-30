@@ -1,0 +1,15 @@
+{
+    "success": true,
+    "message": "Profil récupéré.",
+    "data": {
+        "id": 1,
+        "prenom": "Awa",
+        "nom": "Dossou",
+        "full_name": "Awa Dossou",
+        "email": "awa@example.com",
+        "telephone": "0600000000",
+        "role": "CLIENT",
+        "created_at": "2026-11-30T13:20:13+00:00"
+    },
+    "errors": null
+}

@@ -1,0 +1,32 @@
+{
+    "success": true,
+    "message": "Simulation du tarif.",
+    "data": {
+        "lignes": [
+            {
+                "categorie_produit": "TELEPHONE",
+                "quantite": 2,
+                "poids_unitaire": 0.3,
+                "poids_total": 0.6,
+                "prix_unitaire": 60,
+                "prix_total": 120,
+                "description": "iPhone neufs"
+            },
+            {
+                "categorie_produit": "STANDARD",
+                "quantite": 1,
+                "poids_unitaire": 10,
+                "poids_total": 10,
+                "prix_unitaire": 15,
+                "prix_total": 150,
+                "description": "Produit standard"
+            }
+        ],
+        "poids_kg": 10.6,
+        "prix_base": 405,
+        "prix_assurance": 10,
+        "prix_total": 415,
+        "delai": "3-5 jours ouvrés"
+    },
+    "errors": null
+}

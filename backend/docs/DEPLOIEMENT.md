@@ -21,6 +21,10 @@ Cette liste se complète au fil des phases. Cocher chaque point avant une mise e
 - [ ] Créer les vrais administrateurs avec `php artisan admin:create`
       (mot de passe saisi en interactif). Le seeder ne s'exécute qu'en `APP_ENV=local`.
 
+- [ ] « Mot de passe oublié » : NON implémenté (aucun endpoint ni envoi d'e-mail). Un client qui perd son mot de passe
+      est bloqué : prévoir une procédure manuelle (un admin ne peut pas réinitialiser un mot de passe via l'API) ou
+      développer la fonction (service d'e-mail + jeton à usage unique) avant l'ouverture au public.
+
 ## Base de données
 - [ ] `mysqldump` avant chaque série de migrations, puis `php artisan migrate`.
 - [ ] Tester les statistiques admin sur **MySQL** et sur **PostgreSQL** (les tests automatiques
