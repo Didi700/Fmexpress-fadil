@@ -76,5 +76,7 @@ Rôles : CLIENT, ADMIN, SUPER_ADMIN (seul SUPER_ADMIN gère les admins).
   alertes et gère les admins ; un ADMIN ne gère les tokens que des CLIENTS ; une alerte est une information,
   jamais un blocage ; attribution « IP Geolocation by DB-IP » (https://db-ip.com) obligatoire partout où
   pays/ville s'affichent ; avant la prod, suivre `backend/docs/DEPLOIEMENT.md`.
-- PROCHAINE ÉTAPE : Phase 3 = mobile Expo (React Native, TypeScript), CLIENT d'abord, puis admin.
-  Puis web React, puis finitions.
+- Phase 3 (mobile Expo CLIENT, dossier `/mobile`) : plan en cours de validation, rien de codé. Contraintes : iPhone +
+  Expo Go, URL API dans `EXPO_PUBLIC_API_URL`, token dans expo-secure-store, aucun calcul de prix dans l'app
+  (devis = POST /envois/simulation), aucune dépendance payante, types partagés dans `/shared/types`.
+- Puis mobile admin, web React, finitions.
