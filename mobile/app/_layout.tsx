@@ -1,14 +1,16 @@
-import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { AuthProvider } from '@/auth/AuthContext';
 import { MetaProvider } from '@/meta/MetaContext';
-import { couleurs } from '@/theme';
+import { Racine } from '@/navigation/Racine';
 
 export default function RootLayout() {
   return (
     <MetaProvider>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: couleurs.fond } }} />
+      <AuthProvider>
+        <StatusBar style="light" />
+        <Racine />
+      </AuthProvider>
     </MetaProvider>
   );
 }

@@ -9,6 +9,8 @@ import {
   ErreurAnnulee,
   ErreurApi,
   ErreurAuthentification,
+  ErreurCompteNonClient,
+  ErreurStockage,
   ErreurDelai,
   ErreurHttp,
   ErreurInconnue,
@@ -259,6 +261,28 @@ describe('401 : session ou identifiants', () => {
   });
 });
 
+describe('token explicite (révocation, déconnexion)', () => {
+  it("envoie CE token (et non celui de la session) ; la session n'est pas lue", async () => {
+    const f = fauxFetch(succes(null));
+    const obtenirToken = jest.fn(() => 'JETON-DE-SESSION');
+
+    await client(f, { obtenirToken }).post('/auth/logout', undefined, { jeton: 'JETON-EXPLICITE' });
+
+    expect((f.mock.calls[0]?.[1].headers as Record<string, string>).Authorization).toBe('Bearer JETON-EXPLICITE');
+    expect(obtenirToken).not.toHaveBeenCalled();
+  });
+
+  it("fonctionne même sans session, et un 401 n'invalide PAS la session courante", async () => {
+    const surNonAuthentifie = jest.fn();
+    const f = fauxFetch(echec(401, 'Non authentifié.'));
+    const e = await erreurDe(client(f, { obtenirToken: () => null, surNonAuthentifie }).post('/auth/logout', undefined, { jeton: 'DEJA-REVOQUE' }));
+
+    expect(e).toBeInstanceOf(ErreurAuthentification);
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(surNonAuthentifie).not.toHaveBeenCalled();
+  });
+});
+
 describe('403, 404, 5xx et autres codes', () => {
   it('403 → ErreurAcces', async () => {
     const e = await erreurDe(client(fauxFetch(echec(403, 'Accès refusé.'))).get('/admin/x'));
@@ -437,6 +461,8 @@ describe('types d\'erreurs', () => {
       new ErreurServeur(500),
       new ErreurHttp(409),
       new ErreurReponseInvalide(),
+      new ErreurCompteNonClient(),
+      new ErreurStockage(),
       new ErreurInconnue(),
     ];
 

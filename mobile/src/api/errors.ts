@@ -19,6 +19,8 @@ export type GenreErreur =
   | 'serveur'
   | 'http'
   | 'reponse_invalide'
+  | 'compte_non_client'
+  | 'stockage'
   | 'inconnue';
 
 export const MESSAGES = {
@@ -34,6 +36,8 @@ export const MESSAGES = {
   http: 'La requête a échoué.',
   reponseInvalide: 'Réponse inattendue du serveur. Réessayez dans un instant.',
   inconnue: 'Une erreur inattendue est survenue.',
+  compteNonClient: "Cette application est réservée aux clients. Les comptes administrateurs ne peuvent pas s'y connecter.",
+  stockage: "Impossible d'enregistrer votre session de façon sécurisée sur cet appareil. Réessayez.",
 } as const;
 
 export class ErreurApi extends Error {
@@ -149,6 +153,20 @@ export class ErreurHttp extends ErreurApi {
 export class ErreurReponseInvalide extends ErreurApi {
   constructor(statut: number | null = null) {
     super('reponse_invalide', MESSAGES.reponseInvalide, statut);
+  }
+}
+
+/** Connexion réussie côté serveur avec un compte ADMIN / SUPER_ADMIN : refusée, et le token reçu est révoqué. */
+export class ErreurCompteNonClient extends ErreurApi {
+  constructor() {
+    super('compte_non_client', MESSAGES.compteNonClient);
+  }
+}
+
+/** Le Keychain (expo-secure-store) n'a pas pu enregistrer la session. */
+export class ErreurStockage extends ErreurApi {
+  constructor() {
+    super('stockage', MESSAGES.stockage);
   }
 }
 

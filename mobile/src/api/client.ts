@@ -38,6 +38,11 @@ export interface OptionsRequete {
   requete?: Record<string, ValeurRequete>;
   /** false pour les routes publiques (connexion, inscription, suivi, tarifs). Défaut : true. */
   avecToken?: boolean;
+  /**
+   * Token EXPLICITE à envoyer à la place de celui de la session (ex. révoquer le token d'un compte refusé, ou
+   * se déconnecter après avoir vidé la session). Un 401 n'invalide alors pas la session courante.
+   */
+  jeton?: string;
   signal?: AbortSignal;
   delaiMs?: number;
 }
@@ -148,8 +153,10 @@ export function creerClientApi(options: OptionsClient): ClientApi {
       throw new Error('Le chemin d\'une requête doit commencer par « / ».');
     }
 
-    const avecToken = opts.avecToken ?? true;
-    let token: string | null = null;
+    const jetonExplicite = opts.jeton;
+    // Avec un token explicite, la session courante n'intervient pas (ni lecture, ni invalidation sur 401).
+    const avecToken = jetonExplicite !== undefined ? false : (opts.avecToken ?? true);
+    let token: string | null = jetonExplicite ?? null;
 
     if (avecToken) {
       token = (await options.obtenirToken?.()) ?? null;

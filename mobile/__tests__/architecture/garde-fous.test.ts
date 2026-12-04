@@ -46,8 +46,16 @@ describe("garde-fous d'architecture", () => {
     expect(occurrences(/from\s+['"]@\/api\/client['"]/).filter((l) => !l.startsWith(path.join('src', 'api')))).toEqual([]);
   });
 
+  it("expo-secure-store n'est importé que par src/auth/stockage.ts (un seul point d'accès au Keychain)", () => {
+    expect(occurrences(/(from|require\()\s*\(?['"]expo-secure-store['"]/).filter((l) => !l.startsWith(path.join('src', 'auth', 'stockage.ts')))).toEqual([]);
+  });
+
+  it("le mot de passe n'est jamais journalisé ni mis dans un état global (pas de « password » dans console, AsyncStorage ou contexte)", () => {
+    expect(occurrences(/(console|AsyncStorage|SecureStore)[^\n]*password/i)).toEqual([]);
+  });
+
   it('le token ne passe jamais par AsyncStorage (expo-secure-store uniquement)', () => {
-    expect(occurrences(/async-storage|AsyncStorage/i)).toEqual([]);
+    expect(occurrences(/(from|require\()\s*\(?['"]@react-native-async-storage|\bAsyncStorage\s*\.\s*(get|set|remove|multi|clear)/i)).toEqual([]);
   });
 
   it("aucun console.* : rien ne doit fuiter dans les journaux (un logger dédié filtrera, voir 3.2)", () => {

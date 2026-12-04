@@ -78,9 +78,9 @@ Rôles : CLIENT, ADMIN, SUPER_ADMIN (seul SUPER_ADMIN gère les admins).
   pays/ville s'affichent ; avant la prod, suivre `backend/docs/DEPLOIEMENT.md`.
 - Phase 3 (mobile Expo CLIENT, dossier `/mobile`, SDK 58, Node 22) : 3.0 (Retry-After + contrat `shared/contract`) et
   3.0b (messages 422 en français, `lang/fr`) validées ; 3.1 (socle : Expo Router, thème, URL, types partagés,
-  tests) validée ; 3.2 (client d'API unique, erreurs typées, MetaContext, indicateur de debug TEMPORAIRE à retirer)
-  réalisée, en attente de validation. Toute montée de version de dépendance est PROPOSÉE avant d'être appliquée. Contraintes : iPhone + Expo Go, URL API dans `EXPO_PUBLIC_API_URL`,
+  tests) validée ; 3.2 (client d'API unique, erreurs typées, MetaContext) validée et testée sur iPhone ;
+  3.3 (connexion, inscription, Keychain, gardes de navigation, 401/expiration, refus des comptes ADMIN) réalisée, en
+  attente de validation. Indicateurs de debug TEMPORAIRES (DebugApi, DebugSession) à retirer après validation de 3.3. Toute montée de version de dépendance est PROPOSÉE avant d'être appliquée. Contraintes : iPhone + Expo Go, URL API dans `EXPO_PUBLIC_API_URL`,
   token dans expo-secure-store, aucun calcul de prix dans l'app (devis = POST /envois/simulation), aucune
-  dépendance payante, types partagés dans `/shared/types`. Suite : 3.3 authentification,
-  3.4 accueil + suivi, 3.5 envois, 3.6 création d'envoi, 3.7 profil + finitions.
+  dépendance payante, types partagés dans `/shared/types`. Suite : 3.4 accueil + suivi, 3.5 envois, 3.6 création d'envoi, 3.7 profil + finitions.
 - Puis mobile admin, web React, finitions.

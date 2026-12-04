@@ -78,6 +78,27 @@ imports `@shared` en `import type` uniquement, aucun secret apparent.
 Les erreurs 422 de l'API ont des clés **avec points** (`articles.0.poids`) : ce sont des clés littérales, jamais
 un chemin (test : `__tests__/shared/contract.test.ts`).
 
+## Authentification (`src/auth`, `app/(public)`, `app/(app)`)
+- **Navigation protégée** (`src/navigation/Racine.tsx`, `Stack.Protected`) : `(public)` = connexion et inscription,
+  accessibles seulement hors connexion ; `(app)` = écrans connectés, accessibles seulement session validée.
+  Pendant la vérification au démarrage, un écran de chargement s'affiche (aucun écran métier monté).
+- **Token** : uniquement dans le Keychain iOS (`expo-secure-store`, accessible appareil déverrouillé, non migré vers
+  un autre appareil) et dans une variable mémoire non réactive. Jamais dans l'état React, jamais dans AsyncStorage.
+- **Démarrage** : le Keychain iOS peut garder le token après désinstallation → il est TOUJOURS validé par
+  `GET /auth/me`. 401 : retour à la connexion (« Votre session a expiré »). Réseau coupé : écran « Impossible de
+  vérifier votre session » (Réessayer / autre compte), sans ouvrir ni effacer la session.
+- **Expiration (30 jours)** : date `expires_at` mémorisée ; vérifiée avant chaque requête (aucune requête avec un token
+  périmé). Un 401 en cours d'usage ramène aussi à la connexion (une seule déconnexion même si plusieurs 401 arrivent).
+- **Comptes ADMIN / SUPER_ADMIN refusés** : le token reçu est révoqué (`POST /auth/logout`, une nouvelle tentative en cas
+  d'échec) AVANT le refus ; rien n'est stocké.
+- **device_name** : `ios-` + 8 caractères aléatoires (aucune donnée personnelle), conservé dans le Keychain.
+- **Mot de passe** : champ masqué (bouton Afficher/Masquer), sans correction ni suggestion du clavier ; jamais stocké,
+  journalisé, ni mis dans l'état global ; vidé de l'écran après chaque envoi. 429 : compte à rebours basé sur
+  `Retry-After`, bouton désactivé pendant l'attente.
+- **Limite connue** : si la révocation du token d'un compte ADMIN échoue deux fois (réseau coupé juste après la
+  connexion), ce token reste valide côté serveur jusqu'à son expiration (il n'a jamais été conservé sur l'appareil).
+- `DebugApi` et `DebugSession` sont des indicateurs TEMPORAIRES (développement seulement), à retirer.
+
 ## Reanimated et Babel
 `react-native-reanimated` / `react-native-worklets` / `react-native-gesture-handler` sont installés parce
 qu'Expo Router 58 les exige (composant « drawer »), **mais l'application ne les utilise pas**. Aucun
