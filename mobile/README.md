@@ -51,7 +51,7 @@ src/hooks/      useRequete : chargement / erreur / réessayer, annulation des re
 src/meta/       MetaProvider + useMeta : libellés de /meta/tarifs chargés une fois
 src/config/     lecture et validation de la configuration (URL de l'API)
 src/theme/      couleurs (drapeaux France/Bénin), espacements
-src/components/ composants réutilisables (DebugApi = indicateur TEMPORAIRE de l'étape 3.2, à retirer)
+src/components/ composants réutilisables
 __tests__/      tests Jest ; __tests__/reseau = tests contre un vrai serveur HTTP (jest.reseau.config.js)
 ../shared/types types TypeScript de l'API (types uniquement, aucun code exécuté)
 ../shared/contract exemples JSON de réponses, vérifiés par tsc ET par PHPUnit (ContratApiTest)
@@ -97,7 +97,20 @@ un chemin (test : `__tests__/shared/contract.test.ts`).
   `Retry-After`, bouton désactivé pendant l'attente.
 - **Limite connue** : si la révocation du token d'un compte ADMIN échoue deux fois (réseau coupé juste après la
   connexion), ce token reste valide côté serveur jusqu'à son expiration (il n'a jamais été conservé sur l'appareil).
-- `DebugApi` et `DebugSession` sont des indicateurs TEMPORAIRES (développement seulement), à retirer.
+
+## Accueil et suivi public (étape 3.4)
+- **Accueil** (`src/features/accueil`) : `GET /dashboard` → 4 statistiques (envois, en cours, livrés, dépensé hors envois
+  annulés) et les 10 derniers envois. Chargement, erreur avec « Réessayer », liste vide, tirer pour actualiser (une
+  actualisation qui échoue conserve ce qui est affiché et le signale). Toucher un envoi ouvre son suivi.
+- **Suivi public** (`src/features/suivi`, route `app/suivi.tsx`) : accessible connecté OU non (hors des groupes protégés),
+  sans jamais envoyer de token. Saisie souple : « FM » + 8 à 12 chiffres, casse et espaces ignorés (même à l'intérieur,
+  la forme nettoyée est envoyée). 404 générique (numéro mal formé et inconnu indiscernables). 429 : compte à rebours
+  `Retry-After`, bouton ET touche « Rechercher » du clavier bloqués pendant l'attente (20 requêtes/minute côté serveur).
+  Le nom du destinataire est affiché tel que renvoyé par l'API (déjà abrégé).
+- **Aucun calcul de prix** : montants et totaux affichés tels que renvoyés (formatage `Intl` en euros uniquement). Garde-fou
+  automatique : aucune arithmétique sur `prix_*`, `total_depense`, `valeur_declaree`.
+- **Garde-fous de code** : aucun caractère invisible dans le code (espaces de largeur nulle, marques bidirectionnelles),
+  aucune occurrence de « debug » dans `app/` et `src/`.
 
 ## Reanimated et Babel
 `react-native-reanimated` / `react-native-worklets` / `react-native-gesture-handler` sont installés parce

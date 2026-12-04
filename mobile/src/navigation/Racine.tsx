@@ -7,7 +7,8 @@ import { couleurs } from '@/theme';
 /**
  * Navigation à deux espaces, protégée par l'état d'authentification :
  *  - (app)    : écrans connectés, accessibles UNIQUEMENT si la session est validée ;
- *  - (public) : connexion et inscription, accessibles UNIQUEMENT si on n'est pas connecté.
+ *  - (public) : connexion et inscription, accessibles UNIQUEMENT si on n'est pas connecté ;
+ *  - suivi    : suivi public d'un colis, accessible dans les deux cas (aucune donnée privée).
  * Tant que la session n'est pas vérifiée (démarrage), aucun écran métier n'est monté.
  */
 export function Racine() {
@@ -24,6 +25,8 @@ export function Racine() {
       <Stack.Protected guard={statut === 'deconnecte'}>
         <Stack.Screen name="(public)" />
       </Stack.Protected>
+      {/* Suivi public par numéro : accessible connecté OU non (volontairement hors des groupes protégés). */}
+      <Stack.Screen name="suivi" />
     </Stack>
   );
 }

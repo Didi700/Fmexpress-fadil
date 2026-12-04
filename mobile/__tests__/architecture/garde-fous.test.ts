@@ -33,8 +33,18 @@ describe("garde-fous d'architecture", () => {
     expect(code.length).toBeGreaterThanOrEqual(5);
   });
 
+  it("aucun caractère invisible ou de contrôle de direction dans le code (espaces de largeur nulle, BOM, marques bidirectionnelles) : tout doit être lisible, échappements écrits en clair", () => {
+    // Classes écrites avec des échappements : ce fichier ne contient lui-même aucun caractère invisible.
+    expect(occurrences(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/)).toEqual([]);
+  });
+
   it("AUCUN calcul de prix : ni « .prix », ni « multiplicateur », ni « assurance_taux » (l'affichage tel que renvoyé reste permis)", () => {
     expect(occurrences(/\.\s*prix(?![_\w])|\[\s*['"]prix['"]\s*\]|multiplicateur|assurance_taux/)).toEqual([]);
+  });
+
+  it("aucun code de debug dans la production : le mot « debug » n'apparaît nulle part dans app/ ni src/ (code, noms de fichiers, commentaires)", () => {
+    expect(occurrences(/debug/i)).toEqual([]);
+    expect(code.map((f) => f.chemin).filter((chemin) => /debug/i.test(chemin))).toEqual([]);
   });
 
   it("un SEUL client d'API : fetch( n'est appelé que dans src/api/client.ts", () => {
@@ -44,6 +54,13 @@ describe("garde-fous d'architecture", () => {
 
   it("les écrans et composants n'importent pas les détails du client (ils passent par @/api ou les hooks)", () => {
     expect(occurrences(/from\s+['"]@\/api\/client['"]/).filter((l) => !l.startsWith(path.join('src', 'api')))).toEqual([]);
+  });
+
+  it("aucune ARITHMÉTIQUE sur un montant du serveur (prix_*, total_depense, valeur_declaree) : on affiche, on ne calcule pas", () => {
+    const montant = '(?:prix_\\w+|total_depense|valeur_declaree|prix_total|stats\\.total_depense)';
+
+    expect(occurrences(new RegExp(`\\b${montant}\\b\\s*[-+*/%]\\s*[\\w(]|[\\w)]\\s*[-+*/%]\\s*[\\w.]*\\b${montant}\\b`))).toEqual([]);
+    expect(occurrences(/\.reduce\([^)]*(prix|montant|total_depense)/)).toEqual([]);
   });
 
   it("expo-secure-store n'est importé que par src/auth/stockage.ts (un seul point d'accès au Keychain)", () => {

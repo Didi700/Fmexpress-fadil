@@ -8,7 +8,6 @@ import { auth, monterEcran } from '../helpers/ecrans';
 const mockPush = jest.fn();
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
-jest.mock('@/components/DebugApi', () => ({ DebugApi: () => null }));
 jest.mock('@/config/env', () => ({ lireConfiguration: () => ({ ok: true, url: 'http://api.test/api/v1', hote: 'api.test', https: false }) }));
 
 const MOT_DE_PASSE = 'MotDePasseTresSecret#42';
@@ -145,6 +144,13 @@ describe('écran de connexion', () => {
     await fireEvent.press(bouton('Créer un compte'));
 
     expect(mockPush).toHaveBeenCalledWith('/inscription');
+  });
+
+  it('« Suivre un colis sans compte » ouvre le suivi public', async () => {
+    await monterEcran(<Connexion />, {});
+    await fireEvent.press(bouton('Suivre un colis sans compte'));
+
+    expect(mockPush).toHaveBeenCalledWith('/suivi');
   });
 
   it('affiche le motif de retour à la connexion (session expirée détectée au démarrage)', async () => {

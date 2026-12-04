@@ -7,7 +7,6 @@ import { useAuth } from '@/auth/AuthContext';
 import { Bouton } from '@/components/Bouton';
 import { ChampTexte } from '@/components/ChampTexte';
 import { ConfigError } from '@/components/ConfigError';
-import { DebugApi } from '@/components/DebugApi';
 import { EcranFormulaire } from '@/components/EcranFormulaire';
 import { lireConfiguration } from '@/config/env';
 import { repartirErreursServeur } from '@/features/auth/erreursServeur';
@@ -134,12 +133,12 @@ export default function Connexion() {
           />
 
           <Bouton titre="Créer un compte" onPress={() => router.push('/inscription')} variante="contour" />
+          <Bouton titre="Suivre un colis sans compte" onPress={() => router.push('/suivi')} variante="contour" />
         </>
       ) : (
         <ConfigError raison={configuration.raison} />
       )}
 
-      {__DEV__ ? <DebugApi /> : null}
     </EcranFormulaire>
   );
 }

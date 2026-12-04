@@ -9,7 +9,6 @@ import { Racine } from '@/navigation/Racine';
 
 import { StockageMemoire, clientDeTest, fauxServeur, fixture, reponseDeconnexion, reponseMoi, reponseNonAuthentifie, succes } from '../helpers/authTest';
 
-jest.mock('@/components/DebugApi', () => ({ DebugApi: () => null }));
 
 const MAINTENANT = Date.UTC(2026, 11, 4, 12, 0, 0);
 let auth!: ValeurAuth;
@@ -46,6 +45,7 @@ function disposition(routes: Parameters<typeof fauxServeur>[0], stockage: Stocka
       },
       '(app)/index': Page('PAGE ACCUEIL CONNECTÉ'),
       '(app)/envois': Page('PAGE ENVOIS'),
+      suivi: Page('PAGE SUIVI PUBLIC'),
       '(public)/_layout': () => {
         const { Slot } = require('expo-router');
 
@@ -99,6 +99,30 @@ describe('gardes de navigation (vrai routeur Expo Router)', () => {
     await renderRouter(d.routes, { initialUrl: '/inscription' });
 
     await waitFor(() => expect(screen.getByText('PAGE INSCRIPTION')).toBeTruthy());
+  });
+
+  it('suivi public : accessible SANS compte (lien direct, aucune redirection vers la connexion)', async () => {
+    const d = disposition({}, new StockageMemoire());
+    await renderRouter(d.routes, { initialUrl: '/suivi' });
+
+    await waitFor(() => expect(screen.getByText('PAGE SUIVI PUBLIC')).toBeTruthy());
+    expect(screen.queryByText('PAGE CONNEXION')).toBeNull();
+  });
+
+  it('suivi public : accessible AUSSI une fois connecté (ni redirigé vers l\'accueil)', async () => {
+    const d = disposition({ 'GET /auth/me': reponseMoi() }, sessionValide());
+    await renderRouter(d.routes, { initialUrl: '/suivi' });
+
+    await waitFor(() => expect(screen.getByText('PAGE SUIVI PUBLIC')).toBeTruthy());
+    expect(screen.queryByText('PAGE ACCUEIL CONNECTÉ')).toBeNull();
+    expect(auth.statut).toBe('connecte');
+  });
+
+  it('suivi public avec un numéro en paramètre (/suivi?numero=…) : la page reçoit la route', async () => {
+    const d = disposition({}, new StockageMemoire());
+    await renderRouter(d.routes, { initialUrl: '/suivi?numero=FM2026110001' });
+
+    await waitFor(() => expect(screen.getByText('PAGE SUIVI PUBLIC')).toBeTruthy());
   });
 
   it('connecté : arrive sur l\'accueil, et les pages publiques (/connexion) sont INACCESSIBLES', async () => {

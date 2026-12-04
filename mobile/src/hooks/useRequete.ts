@@ -13,9 +13,12 @@ export type EtatRequete<T> =
  *  - Un résultat périmé n'écrase jamais un résultat plus récent.
  *  - Une annulation n'est pas une erreur : rien n'est affiché.
  *  - `recharger()` relance la requête (bouton « Réessayer »).
+ *  - `dernieres` = la dernière réponse RÉUSSIE, conservée pendant un rechargement ou après une erreur : un
+ *    « tirer pour actualiser » hors ligne n'efface donc pas ce qui est déjà affiché.
  */
 export function useRequete<T>(executer: (signal: AbortSignal) => Promise<T>, deps: readonly unknown[] = []) {
   const [etat, setEtat] = useState<EtatRequete<T>>({ statut: 'chargement', donnees: null, erreur: null });
+  const [dernieres, setDernieres] = useState<T | null>(null);
   const [version, setVersion] = useState(0);
   const executerRef = useRef(executer);
   executerRef.current = executer;
@@ -30,7 +33,10 @@ export function useRequete<T>(executer: (signal: AbortSignal) => Promise<T>, dep
     Promise.resolve()
       .then(() => executerRef.current(controleur.signal))
       .then((donnees) => {
-        if (actif) setEtat({ statut: 'pret', donnees, erreur: null });
+        if (!actif) return;
+
+        setDernieres(donnees);
+        setEtat({ statut: 'pret', donnees, erreur: null });
       })
       .catch((e: unknown) => {
         if (actif && !estErreurAnnulee(e)) setEtat({ statut: 'erreur', donnees: null, erreur: enErreurApi(e) });
@@ -44,5 +50,5 @@ export function useRequete<T>(executer: (signal: AbortSignal) => Promise<T>, dep
 
   const recharger = useCallback(() => setVersion((v) => v + 1), []);
 
-  return { ...etat, recharger };
+  return { ...etat, dernieres, recharger };
 }

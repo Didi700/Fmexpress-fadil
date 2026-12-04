@@ -17,7 +17,7 @@ Cette liste se complète au fil des phases. Cocher chaque point avant une mise e
 - [ ] Supprimer ou changer le mot de passe des comptes issus de l'ancien seeder
       (anciens comptes avec le mot de passe `password`, dont l'ancien super admin).
 - [ ] SUPPRIMER les comptes de test : `admin.test@example.com`, `superadmin.test@example.com`,
-      `test.api@example.com` (et leurs tokens). Vérifier qu'il ne reste aucun compte `@example.com`.
+      `test.api@example.com`, `client.test@example.com` (et leurs tokens). Vérifier qu'il ne reste aucun compte `@example.com`.
 - [ ] Créer les vrais administrateurs avec `php artisan admin:create`
       (mot de passe saisi en interactif). Le seeder ne s'exécute qu'en `APP_ENV=local`.
 

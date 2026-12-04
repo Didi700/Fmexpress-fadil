@@ -55,7 +55,7 @@ export interface AppelRecu {
   corps: unknown;
 }
 
-type Gestionnaire = (appel: AppelRecu, numero: number) => Response | Error;
+type Gestionnaire = (appel: AppelRecu, numero: number) => Response | Error | Promise<Response | Error>;
 
 /**
  * Faux serveur : « METHODE /chemin » → réponse(s). Plusieurs réponses = renvoyées dans l'ordre (la dernière se répète).
@@ -84,9 +84,11 @@ export function fauxServeur(routes: Record<string, Response | Error | Gestionnai
     const numero = (compteurs[cle] = (compteurs[cle] ?? 0) + 1);
     const resultat = typeof route === 'function' ? route(appel, numero) : Array.isArray(route) ? route[Math.min(numero - 1, route.length - 1)]! : route;
 
-    if (resultat instanceof Error) throw resultat;
+    const final = await resultat;
 
-    return resultat;
+    if (final instanceof Error) throw final;
+
+    return final;
   });
 
   return {
