@@ -36,7 +36,8 @@ ouvrir dans Expo Go, accepter l'accès au « réseau local ».
 ## Vérifications automatiques
 ```zsh
 npm run typecheck         # TypeScript strict (app, tests, types partagés, exemples du contrat)
-npm test                  # Jest : URL, thème, composants, contrat API, garde-fous d'architecture
+npm test                  # Jest unitaires (jest-expo) PUIS tests réseau contre un vrai serveur HTTP local
+npm run test:reseau       # seulement les tests réseau (environnement Node pur, vrai fetch)
 npx expo-doctor           # cohérence des versions Expo
 npm audit                 # avis de sécurité (voir ci-dessous)
 ```
@@ -44,13 +45,32 @@ npm audit                 # avis de sécurité (voir ci-dessous)
 ## Architecture
 ```
 app/            routes Expo Router (écrans)
+src/api/        client d'API UNIQUE (client.ts), erreurs typées (errors.ts), pont d'authentification (session.ts),
+                référentiels /meta/tarifs sans tarifs (meta.ts), suivi public (suivi.ts)
+src/hooks/      useRequete : chargement / erreur / réessayer, annulation des requêtes périmées
+src/meta/       MetaProvider + useMeta : libellés de /meta/tarifs chargés une fois
 src/config/     lecture et validation de la configuration (URL de l'API)
 src/theme/      couleurs (drapeaux France/Bénin), espacements
-src/components/ composants réutilisables
-__tests__/      tests Jest (dont garde-fous d'architecture)
+src/components/ composants réutilisables (DebugApi = indicateur TEMPORAIRE de l'étape 3.2, à retirer)
+__tests__/      tests Jest ; __tests__/reseau = tests contre un vrai serveur HTTP (jest.reseau.config.js)
 ../shared/types types TypeScript de l'API (types uniquement, aucun code exécuté)
 ../shared/contract exemples JSON de réponses, vérifiés par tsc ET par PHPUnit (ContratApiTest)
 ```
+
+## Client d'API (`src/api`)
+- Tout appel réseau passe par `clientApi()` ; `fetch` n'est appelé que dans `client.ts` (test d'architecture).
+- Enveloppe `{ success, message, data, errors }` déballée : `const { data, message } = await client.get<T>('/chemin')`.
+- Erreurs typées (toutes des `ErreurApi` avec un `genre` et un message FRANÇAIS) :
+  `ErreurValidation` (422, `champs` par nom de champ SERVEUR), `ErreurLimite` (429, `attenteSecondes` lu dans
+  `Retry-After`, null s'il est absent), `ErreurAuthentification` (401), `ErreurAcces` (403), `ErreurIntrouvable` (404),
+  `ErreurServeur` (5xx, message générique : le texte du serveur n'est jamais repris), `ErreurReseau`, `ErreurDelai`
+  (15 s par défaut), `ErreurAnnulee` (à ignorer), `ErreurReponseInvalide`.
+- 401 : sur une requête authentifiée, `session.surNonAuthentifie()` est appelé (l'authentification, étape 3.3, y
+  branchera le retour à l'écran de connexion). Sur une route publique (`avecToken: false`, ex. connexion), un 401
+  signifie « identifiants refusés » et n'invalide aucune session.
+- Aucune erreur ni aucun journal ne contient d'URL, de token, de mot de passe ni de corps de réponse.
+- **Clés 422 à points** : `champs['articles.0.poids']` est une clé LITTÉRALE, jamais un chemin (pas de `split('.')`).
+
 Règles tenues par des tests (`__tests__/architecture`) : **aucun calcul de prix** dans l'app (le prix vient de
 `POST /envois/simulation`), jamais d'AsyncStorage pour le token, aucun `console.*`, aucune adresse d'API en dur,
 imports `@shared` en `import type` uniquement, aucun secret apparent.

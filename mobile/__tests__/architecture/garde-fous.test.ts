@@ -37,6 +37,15 @@ describe("garde-fous d'architecture", () => {
     expect(occurrences(/\.\s*prix(?![_\w])|\[\s*['"]prix['"]\s*\]|multiplicateur|assurance_taux/)).toEqual([]);
   });
 
+  it("un SEUL client d'API : fetch( n'est appelé que dans src/api/client.ts", () => {
+    expect(occurrences(/\bfetch\s*\(/).filter((l) => !l.startsWith(path.join('src', 'api', 'client.ts')))).toEqual([]);
+    expect(occurrences(/XMLHttpRequest|axios/)).toEqual([]);
+  });
+
+  it("les écrans et composants n'importent pas les détails du client (ils passent par @/api ou les hooks)", () => {
+    expect(occurrences(/from\s+['"]@\/api\/client['"]/).filter((l) => !l.startsWith(path.join('src', 'api')))).toEqual([]);
+  });
+
   it('le token ne passe jamais par AsyncStorage (expo-secure-store uniquement)', () => {
     expect(occurrences(/async-storage|AsyncStorage/i)).toEqual([]);
   });

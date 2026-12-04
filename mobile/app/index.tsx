@@ -1,22 +1,25 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandHeader } from '@/components/BrandHeader';
 import { ConfigError } from '@/components/ConfigError';
+import { DebugApi } from '@/components/DebugApi';
 import { lireConfiguration } from '@/config/env';
+import { useMeta } from '@/meta/MetaContext';
 import { couleurs, espace, rayon, typo } from '@/theme';
 
 const configuration = lireConfiguration();
 
-/** Écran provisoire de l'étape 3.1 (socle technique). Les vrais écrans arrivent aux étapes suivantes. */
+/** Écran provisoire (étapes 3.1-3.2). Les vrais écrans arrivent aux étapes suivantes. */
 export default function Accueil() {
   const insets = useSafeAreaInsets();
+  const { identite } = useMeta();
 
   return (
     <View style={styles.page}>
-      <BrandHeader topInset={insets.top} />
+      <BrandHeader topInset={insets.top} identite={identite} />
 
-      <View style={styles.contenu}>
+      <ScrollView contentContainerStyle={styles.contenu}>
         {configuration.ok ? (
           <View style={styles.carte} testID="config-ok">
             <Text style={styles.titre}>Socle technique prêt ✓</Text>
@@ -26,19 +29,20 @@ export default function Accueil() {
                 Serveur : {configuration.hote} ({configuration.https ? 'HTTPS' : 'HTTP, développement'})
               </Text>
             ) : null}
-            <Text style={styles.detail}>Les écrans (connexion, envois, suivi…) arrivent aux étapes suivantes.</Text>
           </View>
         ) : (
           <ConfigError raison={configuration.raison} />
         )}
-      </View>
+
+        {__DEV__ ? <DebugApi /> : null}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: couleurs.fond },
-  contenu: { padding: espace.xl },
+  contenu: { padding: espace.xl, gap: espace.lg },
   carte: {
     backgroundColor: couleurs.surface,
     borderColor: couleurs.bordure,

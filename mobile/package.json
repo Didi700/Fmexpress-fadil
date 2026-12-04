@@ -8,9 +8,11 @@
     "start": "expo start",
     "start:propre": "expo start --clear",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "jest && jest --config jest.reseau.config.js",
     "test:watch": "jest --watch",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "test:unitaires": "jest",
+    "test:reseau": "jest --config jest.reseau.config.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -50,6 +52,11 @@
     },
     "modulePaths": [
       "<rootDir>/node_modules"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/__tests__/helpers/",
+      "<rootDir>/__tests__/reseau/"
     ]
   }
 }
