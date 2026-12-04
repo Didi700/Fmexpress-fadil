@@ -1,0 +1,59 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+/**
+ * Garde-fous d'architecture : échouent si le code de l'application (app/ et src/) viole une règle du projet.
+ * Les tests eux-mêmes et shared/types (qui DÉCRIVENT l'API) ne sont pas analysés.
+ */
+const racine = path.resolve(__dirname, '../..');
+
+function fichiers(dossier: string): string[] {
+  return fs.readdirSync(dossier, { withFileTypes: true }).flatMap((entree) => {
+    const chemin = path.join(dossier, entree.name);
+
+    if (entree.isDirectory()) return fichiers(chemin);
+
+    return /\.(ts|tsx)$/.test(entree.name) ? [chemin] : [];
+  });
+}
+
+const code = ['app', 'src'].flatMap((d) => fichiers(path.join(racine, d))).map((chemin) => ({
+  chemin: path.relative(racine, chemin),
+  texte: fs.readFileSync(chemin, 'utf8'),
+}));
+
+/** Lignes (numérotées) du code qui correspondent à un motif. */
+const occurrences = (motif: RegExp) =>
+  code.flatMap(({ chemin, texte }) =>
+    texte.split('\n').flatMap((ligne, i) => (motif.test(ligne) ? [`${chemin}:${i + 1}  ${ligne.trim()}`] : [])),
+  );
+
+describe("garde-fous d'architecture", () => {
+  it("analyse bien des fichiers (le test n'est pas vide)", () => {
+    expect(code.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("AUCUN calcul de prix : ni « .prix », ni « multiplicateur », ni « assurance_taux » (l'affichage tel que renvoyé reste permis)", () => {
+    expect(occurrences(/\.\s*prix(?![_\w])|\[\s*['"]prix['"]\s*\]|multiplicateur|assurance_taux/)).toEqual([]);
+  });
+
+  it('le token ne passe jamais par AsyncStorage (expo-secure-store uniquement)', () => {
+    expect(occurrences(/async-storage|AsyncStorage/i)).toEqual([]);
+  });
+
+  it("aucun console.* : rien ne doit fuiter dans les journaux (un logger dédié filtrera, voir 3.2)", () => {
+    expect(occurrences(/\bconsole\s*\./)).toEqual([]);
+  });
+
+  it("aucune adresse d'API écrite en dur (IP, localhost, URL http(s) complète)", () => {
+    expect(occurrences(/https?:\/\/(\d{1,3}\.){3}\d{1,3}|\blocalhost\b|192\.168\.|https?:\/\/[a-z0-9.-]+\.[a-z]{2,}\//i)).toEqual([]);
+  });
+
+  it("les imports depuis @shared sont des « import type » : @shared n'existe pas à l'exécution (hors de la racine Metro)", () => {
+    expect(occurrences(/from\s+['"]@shared\//).filter((l) => !/(import|export)\s+type\b/.test(l))).toEqual([]);
+  });
+
+  it("aucun secret apparent (jeton Bearer, clé d'API) dans le code", () => {
+    expect(occurrences(/Bearer\s+[A-Za-z0-9._-]{12,}|\b\d+\|[A-Za-z0-9]{30,}|api[_-]?key\s*[:=]/i)).toEqual([]);
+  });
+});

@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "FM EXPRESS",
+    "slug": "fmexpress",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "fmexpress",
+    "ios": {
+      "supportsTablet": false
+    },
+    "plugins": ["expo-router"]
+  }
+}

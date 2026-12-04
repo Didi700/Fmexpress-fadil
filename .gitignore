@@ -6,3 +6,10 @@ node_modules/
 *.mmdb
 *.mmdb.gz
 *.mmdb.precedent
+
+# Mobile (Expo)
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/*.tsbuildinfo
+mobile/npm-debug.*
